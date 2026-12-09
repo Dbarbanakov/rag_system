@@ -5,7 +5,9 @@ description = "Simple RAG project as a start and advance to optimization with ad
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "faiss-cpu>=1.16.1",
     "fastapi[standard]>=0.166.0",
+    "numpy>=2.5.5",
     "openai>=3.66.0",
     "python-dotenv>=1.2.4",
     "ruff>=0.17.6",
