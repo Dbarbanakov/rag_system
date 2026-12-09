@@ -8,4 +8,38 @@ dependencies = [
     "fastapi[standard]>=0.166.0",
     "openai>=3.66.0",
     "python-dotenv>=1.2.4",
+    "ruff>=0.17.6",
 ]
+
+
+[tool.ruff]
+line-length = 88
+indent-width = 4
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # Pyflakes
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "I",   # isort
+    "S",   # Security checks
+]
+
+ignore = [
+    "S101", # Allow assert statements (useful in tests)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101", # Allow assert in tests
+    "S105", # Allow hardcoded test passwords
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
