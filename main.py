@@ -1,8 +1,8 @@
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from reranker import rerank_results
-from vector_db import search
+from faiss_db import search
+from reranker import rerank_results_v1
 
 load_dotenv()
 
@@ -20,7 +20,7 @@ query = "How did Albert Einstein help humanity?"
 
 results = search(query=query, top_k=5)
 
-reranked_results = rerank_results(query=query, chunks=results)
+reranked_results = rerank_results_v1(query=query, chunks=results)
 
 for res in results:
     print(f"Document:{res['id']}\nSimilarity:{res['similarity']}")
