@@ -12,6 +12,7 @@ load_dotenv()
 
 client = OpenAI()
 
+
 file_name = "universe"
 text_file = Path.cwd() / f"data/{file_name}.txt"
 csv_file = Path.cwd() / f"db/{file_name}.csv"
@@ -39,18 +40,27 @@ def create_embeddings(texts: list[str]) -> npt.NDArray[np.float32]:
     return np.array(openai_embeddings, dtype=np.float32)
 
 
+def from_csv(file: Path) -> npt.NDArray[np.float32]:
+    df = pd.read_csv(file)
+
+    df["embedding"] = df.embedding.apply(literal_eval).apply(np.array)
+
+    return np.stack(df["embedding"]).astype(np.float32)
+
+
+def to_csv(file: Path, data: npt.NDArray[np.float32]) -> None:
+    df = pd.DataFrame({"id": range(len(data)), "embedding": data.tolist()})
+
+    df.to_csv(file, index=False)
+
+    print("Embeddings exported to a csv file.\n")
+
+
 chunks = chunk_text(text_file)
 
 if csv_file.exists():
-    df = pd.read_csv(csv_file)
-
-    df["embedding"] = df.embedding.apply(literal_eval).apply(np.array)
-    embeddings = np.stack(df["embedding"]).astype(np.float32)
+    embeddings = from_csv(csv_file)
 
 else:
     embeddings = create_embeddings(chunks)
-
-    df = pd.DataFrame({"id": range(len(embeddings)), "embedding": embeddings.tolist()})
-
-    df.to_csv(csv_file, index=False)
-    print("Embeddings exported to a csv file.\n")
+    to_csv(csv_file, embeddings)
