@@ -1,7 +1,7 @@
 ### Idea:
-###### **Start simple** -> evolve with more advanced concepts.
-###### **In the process of implementation** -> learn best practices.
-###### **Build reliably** -> fast is good, as long as it arrives. :writing_hand:	
+###### **Start simple** -> evolve with more advanced concepts. **:thread:**
+###### **In the process of implementation** -> learn best practices. **:computer:**
+###### **Build reliably** -> fast is good, as long as it arrives. **:writing_hand:**	
 
 
 ### History:
