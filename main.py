@@ -1,21 +1,17 @@
-import faiss
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from vector_db import chunk_text, create_embeddings, index
+from embeddings import chunks, create_embeddings
+from vector_db import index
 
 load_dotenv()
 
 client = OpenAI()
 model = "gpt-6-luna"
-chunks = chunk_text("universe.txt")
 
 
-def search(query, top_k=3):
+def search(query: str, top_k: int) -> list[dict]:
     query_vector = create_embeddings([query])
-
-    # Normalize query vector
-    faiss.normalize_L2(query_vector)
 
     scores, indices = index.search(query_vector, top_k)
 
@@ -30,16 +26,16 @@ def search(query, top_k=3):
     return results
 
 
-# Test semantic search
-query = "How did Albert Einstein help Humanity?"
+query = "How did Albert Einstein help humanity?"
+# query = "Who invented the theory of relativity?"
+# query = "When was The Indian mathematician and astronomer Aryabhata born?"
+# query = 'What happened on 25th of december 2021?'
 
-results = search(query, top_k=3)
+results = search(query=query, top_k=3)
 
-for result in results:
-    print(f"----- Document{result['id']}: -----\n", result["document"])
-    print("\nSimilarity:", result["similarity"])
-    print("---")
-
+for r in results:
+    print(f"Document:{r['id']}\nSimilarity:{r["similarity"]}")
+    print(f"-----\n{r["document"]}\n-----\n")
 
 # response = client.responses.create(
 #     model=model, input=input

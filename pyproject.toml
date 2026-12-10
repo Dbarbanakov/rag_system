@@ -9,8 +9,10 @@ dependencies = [
     "fastapi[standard]>=0.166.0",
     "numpy>=2.5.5",
     "openai>=3.66.0",
+    "pandas>=3.1.2",
     "python-dotenv>=1.2.4",
     "ruff>=0.17.6",
+    "tiktoken>=0.14.0",
 ]
 
 

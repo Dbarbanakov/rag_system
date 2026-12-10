@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
+      - name: Type check with ty
+        run: uv check --preview-features check
+
       - name: Lint
         run: uv run ruff check .
 
