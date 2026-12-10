@@ -34,8 +34,8 @@ query = "How did Albert Einstein help humanity?"
 results = search(query=query, top_k=3)
 
 for r in results:
-    print(f"Document:{r['id']}\nSimilarity:{r["similarity"]}")
-    print(f"-----\n{r["document"]}\n-----\n")
+    print(f"Document:{r['id']}\nSimilarity:{r['similarity']}")
+    print(f"-----\n{r['document']}\n-----\n")
 
 # response = client.responses.create(
 #     model=model, input=input
