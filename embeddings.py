@@ -17,7 +17,7 @@ text_file = Path.cwd() / f"db/{file_name}.txt"
 csv_file = Path.cwd() / f"db/{file_name}.csv"
 
 
-def chunk_text(text_file: str) -> list[str]:
+def chunk_text(text_file: Path) -> list[str]:
     with open(text_file) as file:
         text = file.read().replace("\n", " ")
 
