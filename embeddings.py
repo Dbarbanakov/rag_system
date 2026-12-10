@@ -13,7 +13,7 @@ load_dotenv()
 client = OpenAI()
 
 file_name = "universe"
-text_file = Path.cwd() / f"db/{file_name}.txt"
+text_file = Path.cwd() / f"data/{file_name}.txt"
 csv_file = Path.cwd() / f"db/{file_name}.csv"
 
 
