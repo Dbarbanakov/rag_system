@@ -12,6 +12,10 @@ load_dotenv()
 
 client = OpenAI()
 
+file_name = "universe"
+text_file = Path.cwd() / f"db/{file_name}.txt"
+csv_file = Path.cwd() / f"db/{file_name}.csv"
+
 
 def chunk_text(text_file: str) -> list[str]:
     with open(text_file) as file:
@@ -35,9 +39,11 @@ def create_embeddings(texts: list[str]) -> npt.NDArray[np.float32]:
     return np.array(openai_embeddings, dtype=np.float32)
 
 
-chunks = chunk_text("db/universe.txt")
-if (Path.cwd() / "db/embeddings.csv").exists():
-    df = pd.read_csv("db/embeddings.csv")
+chunks = chunk_text(text_file)
+
+if csv_file.exists():
+    df = pd.read_csv(csv_file)
+
     df["embedding"] = df.embedding.apply(literal_eval).apply(np.array)
     embeddings = np.stack(df["embedding"]).astype(np.float32)
 
@@ -46,5 +52,5 @@ else:
 
     df = pd.DataFrame({"id": range(len(embeddings)), "embedding": embeddings.tolist()})
 
-    df.to_csv("db/embeddings.csv", index=False)
+    df.to_csv(csv_file, index=False)
     print("Embeddings exported to a csv file.\n")
