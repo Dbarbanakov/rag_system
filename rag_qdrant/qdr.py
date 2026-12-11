@@ -1,7 +1,6 @@
+from chunker import chunks
 from fastembed import TextEmbedding
 from qdrant_client import QdrantClient, models
-
-from embeddings import chunks
 from reranker import rerank_results_v2
 
 client = QdrantClient(":memory:")

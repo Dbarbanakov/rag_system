@@ -1,7 +1,7 @@
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 
-def rerank_results_v1(query: str, chunks: list[dict]) -> list[int]:
+def rerank_results(query: str, chunks: list[dict]) -> list[int]:
     encoder = TextCrossEncoder(model_name="Xenova/ms-marco-MiniLM-L-6-v2")
 
     retrieved_chunks = [res["chunk"] for res in chunks]
@@ -19,20 +19,3 @@ def rerank_results_v1(query: str, chunks: list[dict]) -> list[int]:
     reranked_chunk_ids = [mapping[1] for mapping in score_to_id]
 
     return reranked_chunk_ids
-
-
-def rerank_results_v2(query: str, chunks: list[str]) -> list[tuple[int, float]]:
-    encoder = TextCrossEncoder(model_name="Xenova/ms-marco-MiniLM-L-6-v2")
-
-    new_scores = list(
-        encoder.rerank(query, chunks)
-    )  # returns scores between query and each document
-
-    ranking = [
-        (i, score) for i, score in enumerate(new_scores)
-    ]  # saving document indices
-    ranking.sort(
-        key=lambda x: x[1], reverse=True
-    )  # sorting them in order of relevance defined by reranker
-
-    return ranking
