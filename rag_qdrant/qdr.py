@@ -19,7 +19,6 @@ client = QdrantClient(path="db")
 
 dense_model = "BAAI/bge-small-en-v1.5"
 colbert_model = "colbert-ir/colbertv2.0"
-
 sparse_model = "Qdrant/bm25"
 
 
@@ -39,9 +38,6 @@ def get_points(chunks: list[str]) -> list[PointStruct]:
         points.append(point)
 
     return points
-
-
-points = get_points(chunks)
 
 
 query = "How did Albert Einstein help humanity?"
@@ -72,7 +68,7 @@ if not client.collection_exists("universe"):
 
     client.upload_points(
         collection_name="universe",
-        points=points,
+        points=get_points(chunks),
     )
 
 
@@ -80,11 +76,11 @@ hybrid_prefetch = [
     Prefetch(query=dense_query, using="dense", limit=10),
     Prefetch(query=sparse_query, using="sparse", limit=10),
 ]
+
 hybrid_search = client.query_points(
     collection_name="universe",
     prefetch=hybrid_prefetch,
     query=FusionQuery(fusion=Fusion.RRF),
-    with_vectors=True,
     limit=10,
     with_payload=True,
 )

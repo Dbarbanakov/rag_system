@@ -13,3 +13,6 @@ uv.lock
 
 # Ruff 
 .ruff_cache/
+
+# Stuff
+db/
