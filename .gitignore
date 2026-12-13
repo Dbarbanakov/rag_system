@@ -16,3 +16,4 @@ uv.lock
 
 # Stuff
 db/
+test_db/

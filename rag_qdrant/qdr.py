@@ -1,4 +1,5 @@
 from chunker import chunks
+from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -14,6 +15,8 @@ from qdrant_client.models import (
     SparseVectorParams,
     VectorParams,
 )
+
+load_dotenv()
 
 client = QdrantClient(path="db")
 
