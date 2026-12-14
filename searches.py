@@ -37,7 +37,7 @@ def evaluate_queries(desc: str = "Processing", reducer=sum):
 
                 points = func(q, client)
 
-                res_ids = [p.payload["id"] for p in points if p.payload]
+                res_ids = [p.payload.get("id") for p in points]
 
                 # res_ids get trimmed before sorting, because each retrieval returns
                 # 10 points and the number of answers that we should verify upon is less
@@ -91,5 +91,26 @@ def hybrid_search(q: dict, client: QdrantClient) -> list:
         ],
         query=FusionQuery(fusion=Fusion.RRF),
         limit=5,
+        with_payload=True,
+    ).points
+
+
+def hybrid_plain(q: dict, client: QdrantClient) -> list:
+    return client.query_points(
+        collection_name="scifact",
+        prefetch=[
+            Prefetch(
+                query=Document(text=q["text"], model=dense_model),
+                using="dense",
+                limit=10,
+            ),
+            Prefetch(
+                query=Document(text=q["text"], model=sparse_model),
+                using="sparse",
+                limit=10,
+            ),
+        ],
+        query=FusionQuery(fusion=Fusion.RRF),
+        limit=10,
         with_payload=True,
     ).points

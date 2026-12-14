@@ -1,5 +1,6 @@
-from data_sets import questions, relations
 from qdrant_client import QdrantClient
+
+from data_sets import questions, relations
 from searches import (
     dense_retrieval,
     hybrid_search,

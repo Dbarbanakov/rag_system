@@ -1,4 +1,3 @@
-from data_sets import docs
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -9,6 +8,8 @@ from qdrant_client.models import (
     VectorParams,
 )
 from tqdm import tqdm
+
+from data_sets import docs
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:
