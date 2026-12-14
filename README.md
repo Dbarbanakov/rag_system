@@ -17,3 +17,9 @@
  - To recap -> Dense and Sparse retrievals both are Fused which is then Reranked with the technique called Late Interaction.
  - Added a dataset - https://huggingface.co/datasets/allenai/scifact, which is a part of a collection called BeIR / Benchmarking Information Retrieval.After doing some EDA on it, I came to the conclusion that it consists of 300 unique questions which are mapped to 339 documents, out of those 339, 283 are unique, which leads to the conclusion that there are questions with multiple answers and there are documents which appear in more than one answer.
  - Got 241 matches with just Dense retrieval out of 300, but I decided to use a limited amount of documents for now.Would call it a decent first try, will improve further by expanding the data, applying different search methods, introducing RAG evaluation metrics and a framework for that.
+ - I updated the vector schema of the collection instead of creating it from scratch, by adding a sparse named vector, which will be used for sparse and hybrid retrievals.
+ - Implemented Sparse and Hybrid searches and got the following results -> 
+        - Dense matches: 241
+        - Sparse matches: 230
+        - Hybrid matches: 240
+Judging by the scores - Dense is at the top because I have included only documents which are relevant to answers, more to say, there are no documents, which are not mapped to an answer of a query.Hybrid being higher than Sparse means that it works as intended.Increasing the document volume by introducing new examples from the dataset, which are irrelevant to answers will lead to a scenario which is closer to a real world one and will allow for more meaningful tests.
