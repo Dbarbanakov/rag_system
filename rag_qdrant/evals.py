@@ -1,46 +1,48 @@
 from data_sets import docs, questions, relations
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, Document, PointStruct, VectorParams
-
-client = QdrantClient(path="test_db")
+from tqdm import tqdm
 
 dense_model = "BAAI/bge-small-en-v1.5"
 colbert_model = "colbert-ir/colbertv2.0"
 sparse_model = "Qdrant/bm25"
 
-if not client.collection_exists(collection_name="test_db"):
-    client.create_collection(
-        collection_name="test_db",
-        vectors_config={
-            "dense": VectorParams(
-                size=client.get_embedding_size(dense_model), distance=Distance.COSINE
-            )
-        },
-    )
 
-    points = []
-
-    print("Creating points ...")
-    for i, doc in enumerate(docs):
-        point = PointStruct(
+def get_points(documents):
+    return [
+        PointStruct(
             id=i + 1,
             vector={"dense": Document(text=doc["text"], model=dense_model)},
-            payload={"title": doc["title"], "id": doc["_id"]},
+            payload={
+                "id": doc["_id"],
+                "title": doc["title"],
+                "text": doc["text"],
+            },
         )
-        points.append(point)
-
-    print("Inserting points ...")
-    client.upload_points(
-        collection_name="test_db",
-        points=points,
-    )
-    print("Points inserted.")
+        for i, doc in enumerate(documents[:80])
+    ]
 
 
-def search():
+try:
+    client = QdrantClient(path="test_db")
+
+    if not client.collection_exists("test_db"):
+        client.create_collection(
+            collection_name="test_db",
+            vectors_config={
+                "dense": VectorParams(
+                    size=client.get_embedding_size(dense_model),
+                    distance=Distance.COSINE,
+                )
+            },
+        )
+
+    points = get_points(docs)
+    client.upload_points("test_db", points=tqdm(points, desc="Uploading points ..."))
+    print(f'Number of points in the collection: {client.count("test_db")}')
+
     matches = 0
-
-    for q in questions:
+    for q in tqdm(questions, desc="Querying the database."):
         # Set the limit of the query to the number of answers.
         answer_ids = relations[q["_id"]]
         limit = len(answer_ids)
@@ -57,12 +59,8 @@ def search():
 
         if sorted(answer_ids) == sorted(result_ids):
             matches += 1
-        print(f"Querying ... matches so far: {matches}")
 
-    return matches
+    print(f"Matches: {matches}")
 
-
-total_matches = search()
-print(f"Matches: {total_matches}")
-
-client.close()
+finally:
+    client.close()
