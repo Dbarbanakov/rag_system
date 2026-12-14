@@ -8,7 +8,7 @@ colbert_model = "colbert-ir/colbertv2.0"
 sparse_model = "Qdrant/bm25"
 
 
-def get_points(documents):
+def get_points(documents: list[dict]) -> list[PointStruct]:
     return [
         PointStruct(
             id=i + 1,
