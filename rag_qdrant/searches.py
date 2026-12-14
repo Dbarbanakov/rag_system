@@ -54,7 +54,7 @@ def evaluate_queries(desc: str = "Processing", reducer=sum):
 @evaluate_queries(desc="Dense Retrieval: ")
 def dense_retrieval(q: dict, client: QdrantClient) -> list:
     return client.query_points(
-        collection_name="test_db",
+        collection_name="scifact",
         query=Document(text=q["text"], model=dense_model),
         using="dense",
         limit=10,
@@ -65,7 +65,7 @@ def dense_retrieval(q: dict, client: QdrantClient) -> list:
 @evaluate_queries(desc="Sparse Retrieval: ")
 def sparse_retrieval(q: dict, client: QdrantClient) -> list:
     return client.query_points(
-        collection_name="test_db",
+        collection_name="scifact",
         query=Document(text=q["text"], model=sparse_model),
         using="sparse",
         limit=10,
@@ -76,7 +76,7 @@ def sparse_retrieval(q: dict, client: QdrantClient) -> list:
 @evaluate_queries(desc="Hybrid Search: ")
 def hybrid_search(q: dict, client: QdrantClient) -> list:
     return client.query_points(
-        collection_name="test_db",
+        collection_name="scifact",
         prefetch=[
             Prefetch(
                 query=Document(text=q["text"], model=dense_model),

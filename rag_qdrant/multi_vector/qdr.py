@@ -1,4 +1,3 @@
-from chunker import chunks
 from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -18,19 +17,31 @@ from qdrant_client.models import (
 
 load_dotenv()
 
-client = QdrantClient(path="db")
+client = QdrantClient(path="test_db")
 
 dense_model = "BAAI/bge-small-en-v1.5"
 colbert_model = "colbert-ir/colbertv2.0"
 sparse_model = "Qdrant/bm25"
 
 
-def get_points(chunks: list[str]) -> list[PointStruct]:
-    points = []
+def get_chunks() -> list[str]:
+    with open("universe.txt") as file:
+        text = file.read().replace("\n", " ")
 
-    for chunk in chunks:
-        point = PointStruct(
-            id=len(points),
+    chunk_size = 500
+    overlap = chunk_size // 10
+    chunks = []
+
+    for i in range(0, len(text), chunk_size - overlap):
+        chunks.append(text[i : i + chunk_size])
+
+    return chunks
+
+
+def get_points(chunks: list[str]) -> list[PointStruct]:
+    return [
+        PointStruct(
+            id=i + 1,
             vector={
                 "dense": Document(text=chunk, model=dense_model),
                 "sparse": Document(text=chunk, model=sparse_model),
@@ -38,9 +49,8 @@ def get_points(chunks: list[str]) -> list[PointStruct]:
             },
             payload={"text": chunk},
         )
-        points.append(point)
-
-    return points
+        for i, chunk in enumerate(chunks)
+    ]
 
 
 query = "How did Albert Einstein help humanity?"
@@ -71,7 +81,7 @@ if not client.collection_exists("universe"):
 
     client.upload_points(
         collection_name="universe",
-        points=get_points(chunks),
+        points=get_points(get_chunks()),
     )
 
 

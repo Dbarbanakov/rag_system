@@ -23,3 +23,10 @@
         - Sparse matches: 230
         - Hybrid matches: 240
 Judging by the scores - Dense is at the top because I have included only documents which are relevant to answers, more to say, there are no documents, which are not mapped to an answer of a query.Hybrid being higher than Sparse means that it works as intended.Increasing the document volume by introducing new examples from the dataset, which are irrelevant to answers will lead to a scenario which is closer to a real world one and will allow for more meaningful tests.
+- The full dataset of 5183 documents is now uploaded with both dense and sparse vectors representations.Numbers from the retrievals, which are exact matches, are as follow:
+        - Dense matches: 168
+        - Sparse matches: 155
+        - Hybrid matches: 174 (limit set to - 10 dense and 10 sparse)
+                          175 (limit set to - 20 dense and 20 sparse)
+                          175 (limit set to - 25 dense and 25 sparse)
+- I will be deleting the initial FAISS build and continue with just Qdrant for now, instead of testing two different vector databases on the same dataset I will go with another dataset and expand my setup, plus I need to do a reranking but with a CrossEncoder this time, not doing multiple vectors for so many documents since my hardware is a limiting factor at the moment.

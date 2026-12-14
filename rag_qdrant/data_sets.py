@@ -7,9 +7,6 @@ corpus = load_dataset("BeIR/scifact", "corpus")["corpus"]
 queries = load_dataset("BeIR/scifact", "queries")["queries"]
 qrels = load_dataset("BeIR/scifact-qrels")["test"]
 
-
-print(len(corpus), len(queries), len(qrels))
-
 # print(corpus[0])  # {_id: '4983', title: '...', text: '...'}
 
 # print(queries[0])  # {_id: '0', title: '', text: '...'}
@@ -29,15 +26,9 @@ for rel in qrels:
         relations[query] = list()
     relations[query].append(answer)
 
-# Flatten the values, because we will need them to extract only the used docs for now.
-flattened_answers = []
-for ans in relations.values():
-    flattened_answers += ans
 
-
-docs = [a for a in corpus if a["_id"] in flattened_answers]
+docs = [doc for doc in corpus]
 questions = [q for q in queries if q["_id"] in relations]
 
-print(f"Unique questions - {len(questions)}")
-print(f"Answers in total - {len(flattened_answers)}")
-print(f"Chunks used for answersing - {len(docs)}")
+print(f"Number of questions - {len(questions)}")
+print(f"Number of documents in the database - {len(docs)}")
