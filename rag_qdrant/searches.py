@@ -1,90 +1,95 @@
+from functools import wraps
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import Document, Fusion, FusionQuery, Prefetch
 from tqdm import tqdm
 
 dense_model = "BAAI/bge-small-en-v1.5"
-colbert_model = "colbert-ir/colbertv2.0"
 sparse_model = "Qdrant/bm25"
 
 
-def dense_search(queries: list[dict], answers: dict, client: QdrantClient) -> int:
-    matches = 0
+def evaluate_queries(desc: str = "Processing", reducer=sum):
+    """
+    How the decorator works:
+    Loop over queries -> call the retrieve function on each query.
+    Trim the retrieved points to the number of expected answers, that way we can sort
+    both lists of ids and compare for an exact match,
+    then append the bool to a list and return the sum of it.
+    So we can get the number of times there is an exact match between output and
+    expected result.
 
-    for q in tqdm(queries, desc="Querying the database."):
-        # Set the limit of the query to the number of answers.
-        answer_ids = answers[q["_id"]]
-        limit = len(answer_ids)
+    sum([True, True, False, False, True]) = 2
 
-        result = client.query_points(
-            collection_name="test_db",
-            query=Document(text=q["text"], model=dense_model),
-            using="dense",
-            limit=limit,
-            with_payload=True,
-        ).points
+    The idea behind the reducer is that we can apply it to get a different metric ->
+    reducer = lambda r: sum(r) / len(r)
+    """
 
-        result_ids = [item.payload["id"] for item in result if item.payload]
+    def decorator(func):
+        @wraps(func)
+        def wrapper(queries, answers, client):
+            # (*args, **kwargs) are intentionally omitted from the wrapper / func().
+            # Functions have to be called in that specific order of args
+            # since we're using args from the function call inside the wrapper.
+            results = []
 
-        if sorted(answer_ids) == sorted(result_ids):
-            matches += 1
+            for q in tqdm(queries, desc=desc):
+                answer_ids = answers[q["_id"]]
 
-    return matches
+                points = func(q, client)
 
+                res_ids = [p.payload["id"] for p in points if p.payload]
 
-def sparse_search(queries: list[dict], answers: dict, client: QdrantClient) -> int:
-    matches = 0
+                # res_ids get trimmed before sorting, because each retrieval returns
+                # 10 points and the number of answers that we should verify upon is less
+                # than than, so trimming => len(answer_ids) == len(res_ids)
+                results.append(sorted(answer_ids) == sorted(res_ids[: len(answer_ids)]))
 
-    for q in tqdm(queries, desc="Querying the database."):
-        # Set the limit of the query to the number of answers.
-        answer_ids = answers[q["_id"]]
-        limit = len(answer_ids)
+            return reducer(results)
 
-        result = client.query_points(
-            collection_name="test_db",
-            query=Document(text=q["text"], model=sparse_model),
-            using="sparse",
-            limit=limit,
-            with_payload=True,
-        ).points
+        return wrapper
 
-        result_ids = [item.payload["id"] for item in result if item.payload]
-
-        if sorted(answer_ids) == sorted(result_ids):
-            matches += 1
-
-    return matches
+    return decorator
 
 
-def hybrid_search(queries: list[dict], answers: dict, client: QdrantClient) -> int:
-    matches = 0
+@evaluate_queries(desc="Dense Retrieval: ")
+def dense_retrieval(q: dict, client: QdrantClient) -> list:
+    return client.query_points(
+        collection_name="test_db",
+        query=Document(text=q["text"], model=dense_model),
+        using="dense",
+        limit=10,
+        with_payload=True,
+    ).points
 
-    for q in tqdm(queries, desc="Querying the database."):
-        # Set the limit of the query to the number of answers.
-        answer_ids = answers[q["_id"]]
-        limit = len(answer_ids)
 
-        result = client.query_points(
-            collection_name="test_db",
-            prefetch=[
-                Prefetch(
-                    query=Document(text=q["text"], model=dense_model),
-                    using="dense",
-                    limit=limit,
-                ),
-                Prefetch(
-                    query=Document(text=q["text"], model=sparse_model),
-                    using="sparse",
-                    limit=limit,
-                ),
-            ],
-            query=FusionQuery(fusion=Fusion.RRF),
-            limit=limit,
-            with_payload=True,
-        ).points
+@evaluate_queries(desc="Sparse Retrieval: ")
+def sparse_retrieval(q: dict, client: QdrantClient) -> list:
+    return client.query_points(
+        collection_name="test_db",
+        query=Document(text=q["text"], model=sparse_model),
+        using="sparse",
+        limit=10,
+        with_payload=True,
+    ).points
 
-        result_ids = [item.payload["id"] for item in result if item.payload]
 
-        if sorted(answer_ids) == sorted(result_ids):
-            matches += 1
-
-    return matches
+@evaluate_queries(desc="Hybrid Search: ")
+def hybrid_search(q: dict, client: QdrantClient) -> list:
+    return client.query_points(
+        collection_name="test_db",
+        prefetch=[
+            Prefetch(
+                query=Document(text=q["text"], model=dense_model),
+                using="dense",
+                limit=10,
+            ),
+            Prefetch(
+                query=Document(text=q["text"], model=sparse_model),
+                using="sparse",
+                limit=10,
+            ),
+        ],
+        query=FusionQuery(fusion=Fusion.RRF),
+        limit=5,
+        with_payload=True,
+    ).points

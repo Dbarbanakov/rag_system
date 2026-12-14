@@ -9,12 +9,14 @@ from qdrant_client.models import (
     SparseVectorNameConfig,
     VectorParams,
 )
-from searches import dense_search, hybrid_search, sparse_search
+from searches import (
+    dense_model,
+    dense_retrieval,
+    hybrid_search,
+    sparse_model,
+    sparse_retrieval,
+)
 from tqdm import tqdm
-
-dense_model = "BAAI/bge-small-en-v1.5"
-colbert_model = "colbert-ir/colbertv2.0"
-sparse_model = "Qdrant/bm25"
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:
@@ -49,20 +51,22 @@ try:
             },
         )
 
-    client.create_vector_name(
-        "test_db",
-        vector_name="sparse",
-        vector_name_config=SparseVectorNameConfig(
-            sparse=SparseVectorConfig(modifier=Modifier.IDF)
-        ),
-    )
+        client.create_vector_name(
+            "test_db",
+            vector_name="sparse",
+            vector_name_config=SparseVectorNameConfig(
+                sparse=SparseVectorConfig(modifier=Modifier.IDF)
+            ),
+        )
 
-    points = get_points(docs)
-    client.upload_points("test_db", points=tqdm(points, desc="Uploading points ..."))
-    print(f"Number of points in the collection: {client.count('test_db')}")
+        points = get_points(docs)
+        client.upload_points(
+            "test_db", points=tqdm(points, desc="Uploading points ...")
+        )
+        print(f"Number of points in the collection: {client.count('test_db')}")
 
-    dense_matches = dense_search(questions, relations, client)
-    sparse_matches = sparse_search(questions, relations, client)
+    dense_matches = dense_retrieval(questions, relations, client)
+    sparse_matches = sparse_retrieval(questions, relations, client)
     hybrid_matches = hybrid_search(questions, relations, client)
 
     print(f"Dense matches: {dense_matches}")
