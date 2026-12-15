@@ -30,3 +30,11 @@ Judging by the scores - Dense is at the top because I have included only documen
                           175 (limit set to - 20 dense and 20 sparse)
                           175 (limit set to - 25 dense and 25 sparse)
 - I will be deleting the initial FAISS build and continue with just Qdrant for now, instead of testing two different vector databases on the same dataset I will go with another dataset and expand my setup, plus I need to do a reranking but with a CrossEncoder this time, not doing multiple vectors for so many documents since my hardware is a limiting factor at the moment.
+- Added git pre-commit hook, which basically runs commands locally before commiting to github.
+- Built an evaluation pipeline measuring retriever quality with Recall@k.Which measures what fraction of the relevant documents that exist for that query appear in the top k results.Reduced the code, increased the meaning with a metric and the result is speaking by itself:
+        - Recall@10 using Dense Retrieval: 0.839
+        - Recall@20 using Dense Retrieval: 0.870
+        - Recall@10 using Sparse Retrieval: 0.792
+        - Recall@20 using Sparse Retrieval: 0.842
+        - Recall@10 using Hybrid Search: 0.860
+        - Recall@20 using Hybrid Search: 0.900

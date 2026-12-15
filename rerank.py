@@ -6,7 +6,7 @@ from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from data_sets import questions, relations
-from searches import hybrid_plain
+from searches import hybrid_search
 
 start = time()
 encoder = TextCrossEncoder(model_name="jinaai/jina-reranker-v1-turbo-en")
@@ -37,7 +37,7 @@ try:
     success, failure, unchanged = 0, 0, 0
     missing = []
     for i, query in tqdm(enumerate(questions), total=len(questions)):
-        results = hybrid_plain(query, client)
+        results = hybrid_search(query, client, 10)
 
         answers_ids = relations[query["_id"]]
         ids = [p.payload["id"] for p in results]

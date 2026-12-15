@@ -15,8 +15,6 @@ qrels = load_dataset("BeIR/scifact-qrels")["test"]
 
 
 # Question/Answer mapping where each question id is mapped to a list of answers ids,
-# if the question has only one answer, it is a list with one element, else
-# answers get appended to that list.
 #       question: [answer1, answer2]
 relations = {}
 for rel in qrels:
