@@ -86,11 +86,3 @@ try:
             f.write(f"The script ran for -> {(time() - start):.1f} seconds.")
 finally:
     client.close()
-
-
-# "Xenova/ms-marco-MiniLM-L-6-v2"
-# 2 - exact match reranked to 2nd
-
-
-# "jinaai/jina-reranker-v1-turbo-en"
-# 2 - exact match reranked to 1st - success

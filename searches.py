@@ -114,3 +114,13 @@ def hybrid_plain(q: dict, client: QdrantClient) -> list:
         limit=10,
         with_payload=True,
     ).points
+
+
+def dense_plain(q: dict, client: QdrantClient, limit: int) -> list:
+    return client.query_points(
+        collection_name="scifact",
+        query=Document(text=q["text"], model=dense_model),
+        using="dense",
+        limit=limit,
+        with_payload=True,
+    ).points
