@@ -5,7 +5,7 @@ from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data_sets import questions, relations
+from data.scifact.load_data import questions, relations
 from searches import hybrid_search
 
 start = time()
@@ -47,8 +47,8 @@ try:
         msg = ""
 
         if set(answers_ids).issubset(ids):
-            old_pos = [ids.index(a) for a in answers_ids]
-            new_pos = [new_ids.index(a) for a in answers_ids]
+            old_pos = [ids.index(int(a)) for a in answers_ids]
+            new_pos = [new_ids.index(int(a)) for a in answers_ids]
 
             if new_pos == old_pos:
                 unchanged += 1

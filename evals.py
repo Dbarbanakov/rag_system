@@ -3,7 +3,7 @@ from collections.abc import Callable
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data_sets import questions, relations
+from data.scifact.load_data import questions, relations
 from searches import dense_retrieval, hybrid_search, sparse_retrieval
 
 
@@ -14,7 +14,7 @@ def recall_n(n: int, retrieval: Callable[[dict, QdrantClient, int], list]):
         results = retrieval(query, client, n)
 
         ids = [p.payload["id"] for p in results]
-        answers_ids = relations[query["_id"]]
+        answers_ids = relations[str(query["_id"])]
 
         check = [a for a in answers_ids if a in ids]
         total += len(check) / len(answers_ids)

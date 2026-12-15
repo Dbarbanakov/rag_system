@@ -9,7 +9,7 @@ from qdrant_client.models import (
 )
 from tqdm import tqdm
 
-from data_sets import docs
+from data.scifact.load_data import docs
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:
