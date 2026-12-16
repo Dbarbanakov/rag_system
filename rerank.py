@@ -5,11 +5,11 @@ from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data.scifact.load_data import golden, queries
+from data.scifact.load_data import GOLDEN, QUERIES
 from searches import hybrid_search
 
 start = time()
-encoder = TextCrossEncoder(model_name="jinaai/jina-reranker-v1-turbo-en")
+ENCODER = TextCrossEncoder(model_name="jinaai/jina-reranker-v1-turbo-en")
 
 
 def rerank(query: dict, retrievals: list) -> list[int]:
@@ -28,7 +28,7 @@ def rerank(query: dict, retrievals: list) -> list[int]:
     """
 
     texts = [doc.payload["text"] for doc in retrievals]
-    new_scores = list(encoder.rerank(query["text"], texts))
+    new_scores = list(ENCODER.rerank(query["text"], texts))
 
     # saving document indices
     ranking = [(i, score) for i, score in enumerate(new_scores)]
@@ -50,10 +50,10 @@ try:
 
     success, failure, unchanged = 0, 0, 0
     missing = []
-    for i, query in tqdm(enumerate(queries), total=len(queries)):
+    for i, query in tqdm(enumerate(QUERIES), total=len(QUERIES)):
         results = hybrid_search(query, client, 10)
 
-        answers_ids = golden[query["_id"]]
+        answers_ids = GOLDEN[query["_id"]]
         ids = [p.payload["id"] for p in results]
 
         new_ids = rerank(query, results)
@@ -85,7 +85,7 @@ try:
 
     else:
         summary = [
-            f"\nTotal number of examples: {len(queries)}\n",
+            f"\nTotal number of examples: {len(QUERIES)}\n",
             f"Total number of unchanged examples: {unchanged}\n",
             f"\nTotal number of succeded reranks: {success}\n",
             f"Total number of failed reranks: {failure}\n",

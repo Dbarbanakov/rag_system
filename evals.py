@@ -3,7 +3,7 @@ from collections.abc import Callable
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data.scifact.load_data import golden, queries
+from data.scifact.load_data import GOLDEN, QUERIES
 from searches import dense_retrieval, hybrid_search, sparse_retrieval
 
 
@@ -24,17 +24,17 @@ def recall_k(
     """
     total = 0
 
-    for query in tqdm(queries):
+    for query in tqdm(QUERIES):
         docs = retrieval(query, client, k)
 
         doc_ids = set([doc.payload["id"] for doc in docs])
-        golden_ids = set(golden[str(query["_id"])])
+        golden_ids = set(GOLDEN[str(query["_id"])])
 
         #
         recall = len(golden_ids.intersection(doc_ids)) / len(golden_ids)
         total += recall
 
-    return total / len(queries)
+    return total / len(QUERIES)
 
 
 try:

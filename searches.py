@@ -1,14 +1,14 @@
 from qdrant_client import QdrantClient
 from qdrant_client.models import Document, Fusion, FusionQuery, Prefetch
 
-dense_model = "BAAI/bge-small-en-v1.5"
-sparse_model = "Qdrant/bm25"
+DENSE_MODEL = "BAAI/bge-small-en-v1.5"
+SPARSE_MODEL = "Qdrant/bm25"
 
 
 def dense_retrieval(q: dict, client: QdrantClient, limit: int) -> list:
     return client.query_points(
         collection_name="scifact",
-        query=Document(text=q["text"], model=dense_model),
+        query=Document(text=q["text"], model=DENSE_MODEL),
         using="dense",
         limit=limit,
         with_payload=True,
@@ -18,7 +18,7 @@ def dense_retrieval(q: dict, client: QdrantClient, limit: int) -> list:
 def sparse_retrieval(q: dict, client: QdrantClient, limit: int) -> list:
     return client.query_points(
         collection_name="scifact",
-        query=Document(text=q["text"], model=sparse_model),
+        query=Document(text=q["text"], model=SPARSE_MODEL),
         using="sparse",
         limit=limit,
         with_payload=True,
@@ -30,12 +30,12 @@ def hybrid_search(q: dict, client: QdrantClient, limit: int) -> list:
         collection_name="scifact",
         prefetch=[
             Prefetch(
-                query=Document(text=q["text"], model=dense_model),
+                query=Document(text=q["text"], model=DENSE_MODEL),
                 using="dense",
                 limit=limit * 2,
             ),
             Prefetch(
-                query=Document(text=q["text"], model=sparse_model),
+                query=Document(text=q["text"], model=SPARSE_MODEL),
                 using="sparse",
                 limit=limit * 2,
             ),

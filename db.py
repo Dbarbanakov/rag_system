@@ -10,6 +10,7 @@ from qdrant_client.models import (
 from tqdm import tqdm
 
 from data.scifact.load_data import corpus
+from searches import DENSE_MODEL, SPARSE_MODEL
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:
@@ -17,8 +18,8 @@ def get_points(documents: list[dict]) -> list[PointStruct]:
         PointStruct(
             id=i + 1,
             vector={
-                "dense": Document(text=doc["text"], model=dense_model),
-                "sparse": Document(text=doc["text"], model=sparse_model),
+                "dense": Document(text=doc["text"], model=DENSE_MODEL),
+                "sparse": Document(text=doc["text"], model=SPARSE_MODEL),
             },
             payload={
                 "id": doc["_id"],
@@ -30,9 +31,6 @@ def get_points(documents: list[dict]) -> list[PointStruct]:
     ]
 
 
-dense_model = "BAAI/bge-small-en-v1.5"
-sparse_model = "Qdrant/bm25"
-
 try:
     client = QdrantClient(path="scifact")
 
@@ -41,7 +39,7 @@ try:
             collection_name="scifact",
             vectors_config={
                 "dense": VectorParams(
-                    size=client.get_embedding_size(dense_model),
+                    size=client.get_embedding_size(DENSE_MODEL),
                     distance=Distance.COSINE,
                 )
             },

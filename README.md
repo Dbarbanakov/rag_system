@@ -38,3 +38,9 @@ Judging by the scores - Dense is at the top because I have included only documen
         - Recall@20 using Sparse Retrieval: 0.842
         - Recall@10 using Hybrid Search: 0.860
         - Recall@20 using Hybrid Search: 0.900
+
+- So, I was thinking about different strategies to implement searches with evaluations ... one of them was to perform a dense and sparse retrievals then fuse the results without querying again inside the hybrid search approach, which sounds efficient, but there is one catch -> that I won't be able to measure the latency, since if a Hybrid Search will be used, it will have to perform both dense and sparse retrievals anyway.
+- Second, I was moving in the direction of looping through each query, perform retrievals for each -> do calculations -> save inside something temporary, maybe a dict.After the loop is done, get the mean ... And I did some brain-storming with the AI of how to do that which lead to the arriving at the following:
+        - Retrieve -> measure latency -> persist to an external file the results.
+        - Calculate evaluation metrics -> after load the results from each retrieval.
+Which turns out to be more practical and elegant solution because I can get top_k with different k and introduce a metric after loading the result from a file instead of running a retrieval to measure the result.

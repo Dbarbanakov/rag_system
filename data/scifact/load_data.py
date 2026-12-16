@@ -6,9 +6,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-corpus_file = Path(__file__).parent / "corpus.csv"
-queries_file = Path(__file__).parent / "queries.csv"
-qrels_file = Path(__file__).parent / "qrels.csv"
+DIR = Path(__file__).parent
+
+corpus_file = DIR / "corpus.csv"
+queries_file = DIR / "queries.csv"
+qrels_file = DIR / "qrels.csv"
 
 if not corpus_file.exists():
     dataset = load_dataset("BeIR/scifact", "corpus")["corpus"]
@@ -30,7 +32,7 @@ qrels = load_dataset("csv", data_files=str(qrels_file))["train"].to_list()
 # Query/Answer mapping where each query id is mapped to a list of answer ids,
 # which are relevant to this query.
 #       query: [answer1, answer2]
-golden = defaultdict(list)
+GOLDEN = defaultdict(list)
 
 for rel in qrels:
     query_id = str(rel["query-id"])
@@ -38,9 +40,9 @@ for rel in qrels:
     score = rel["score"]
 
     if score == 1:
-        golden[query_id].append(corpus_id)
+        GOLDEN[query_id].append(corpus_id)
 
-queries = [q for q in queries_full if str(q["_id"]) in golden]
+QUERIES = [q for q in queries_full if str(q["_id"]) in GOLDEN]
 
-print(f"Number of queries - {len(queries)}")
+print(f"Number of queries - {len(QUERIES)}")
 print(f"Number of documents in the database - {len(corpus)}")
