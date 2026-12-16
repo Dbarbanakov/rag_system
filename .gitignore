@@ -16,3 +16,6 @@ uv.lock
 
 # database stuff
 test_db/
+
+# experimental file
+try.py

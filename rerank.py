@@ -5,41 +5,55 @@ from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data.scifact.load_data import questions, relations
+from data.scifact.load_data import golden, queries
 from searches import hybrid_search
 
 start = time()
 encoder = TextCrossEncoder(model_name="jinaai/jina-reranker-v1-turbo-en")
 
+
+def rerank(query: dict, retrievals: list) -> list[int]:
+    """
+    How it works:
+     - For a given query and its retrievals ->
+     - Extract the texts from the retrieved documents.
+     - Use the encoder model to cross encode the query with each text.
+     - Create a list of the rankings where each element is a tuple with index and score.
+     - Score represents the relevance of the query to each document from the retrieval.
+     - Sorting the list with a key as the score, or the second element from the tuple
+       will be the rerank of the retrievals.
+       [(0, -2.54), (1, 1.2), (2, 0.32)] -> [(1, 1.2), (2, 032), (0, -2.54)]
+       each tuple represents a document with an index and score where index points
+       to the position of that document in the list before sorting
+    """
+
+    texts = [doc.payload["text"] for doc in retrievals]
+    new_scores = list(encoder.rerank(query["text"], texts))
+
+    # saving document indices
+    ranking = [(i, score) for i, score in enumerate(new_scores)]
+
+    # sorting them in order of relevance defined by reranker
+    ranking.sort(key=lambda x: x[1], reverse=True)
+
+    old_ids = [doc.payload["id"] for doc in retrievals]
+    new_ids = [old_ids[rank[0]] for rank in ranking]
+
+    return new_ids
+
+
 try:
     client = QdrantClient(path="db")
-
-    def rerank(query: dict, retrievals: list) -> list[int]:
-        docs = [p.payload["text"] for p in retrievals]
-        new_scores = list(encoder.rerank(query["text"], docs))
-
-        ranking = [
-            (i, score) for i, score in enumerate(new_scores)
-        ]  # saving document indices
-
-        ranking.sort(
-            key=lambda x: x[1], reverse=True
-        )  # sorting them in order of relevance defined by reranker
-
-        old_ids = [p.payload["id"] for p in results]
-        new_ids = [old_ids[rank[0]] for rank in ranking]
-
-        return new_ids
 
     with open("scores.txt", "w") as f:
         f.write(f"Started at -> {datetime.fromtimestamp(start):%d.%m.%Y %H:%M:%S}\n\n")
 
     success, failure, unchanged = 0, 0, 0
     missing = []
-    for i, query in tqdm(enumerate(questions), total=len(questions)):
+    for i, query in tqdm(enumerate(queries), total=len(queries)):
         results = hybrid_search(query, client, 10)
 
-        answers_ids = relations[query["_id"]]
+        answers_ids = golden[query["_id"]]
         ids = [p.payload["id"] for p in results]
 
         new_ids = rerank(query, results)
@@ -71,7 +85,7 @@ try:
 
     else:
         summary = [
-            f"\nTotal number of examples: {len(questions)}\n",
+            f"\nTotal number of examples: {len(queries)}\n",
             f"Total number of unchanged examples: {unchanged}\n",
             f"\nTotal number of succeded reranks: {success}\n",
             f"Total number of failed reranks: {failure}\n",
@@ -84,5 +98,9 @@ try:
                 f"\n\nEnded at -> {datetime.fromtimestamp(time()):%d.%m.%Y %H:%M:%S}\n"
             )
             f.write(f"The script ran for -> {(time() - start):.1f} seconds.")
+
+except Exception as e:
+    print(f"Reranking failed due to - {e}")
+
 finally:
     client.close()

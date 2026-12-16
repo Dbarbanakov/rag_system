@@ -9,7 +9,7 @@ from qdrant_client.models import (
 )
 from tqdm import tqdm
 
-from data.scifact.load_data import docs
+from data.scifact.load_data import corpus
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:
@@ -48,13 +48,15 @@ try:
             sparse_vectors_config={"sparse": SparseVectorParams(modifier=Modifier.IDF)},
         )
 
-        points = get_points(docs)
+        points = get_points(corpus)
 
         client.upload_points(
             "db/scifact", points=tqdm(points, desc="Uploading points ...")
         )
         print(f"Number of points in the collection: {client.count('scifact')}")
 
+except Exception as e:
+    print(f"Database was not created due to - {e}")
 
 finally:
     client.close()
