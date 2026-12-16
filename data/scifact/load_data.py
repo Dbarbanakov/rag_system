@@ -36,7 +36,7 @@ GOLDEN = defaultdict(list)
 
 for rel in qrels:
     query_id = str(rel["query-id"])
-    corpus_id = str(rel["corpus-id"])
+    corpus_id = rel["corpus-id"]
     score = rel["score"]
 
     if score == 1:

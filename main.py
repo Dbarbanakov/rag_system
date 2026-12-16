@@ -25,6 +25,7 @@ def retrieve(
     """Extract the ids of the retrieved documents from a performed retrieval."""
 
     rows = []
+
     for query in tqdm(QUERIES):
         start = perf_counter()
         docs = retrieval(query, client, limit)
@@ -63,13 +64,9 @@ try:
     sparse_df = to_parquet(sparse_retrieval)
     hybrid_df = to_parquet(hybrid_search)
 
-    # print(dense_df.select(pl.col("latency")).mean())
-    # print(sparse_df.select(pl.col("latency")).mean())
-    # print(hybrid_df.select(pl.col("latency")).mean())
-
-    print(dense_df)
-    print(sparse_df)
-    print(hybrid_df)
+    # print(dense_df)
+    # print(sparse_df)
+    # print(hybrid_df)
 
 
 except Exception as e:
