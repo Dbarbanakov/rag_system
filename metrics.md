@@ -1,3 +1,17 @@
+## Retrieval Latency
+
+#### Question it answers:
+How much time does it take from passing a query to receiving the retrieved documents.
+
+##### Types of latency.
+- Average latency -	Average time required to retrieve documents across all queries.
+- Median latency (P50) - Time within which 50% of queries are completed.
+- P95 latency -	Time within which 95% of queries are completed.
+- Maximum latency -	Longest observed retrieval time.
+- Throughput - Number of queries the retrieval system can process per second.
+
+
+
 ## Recall@k
 
 #### Question it answers:

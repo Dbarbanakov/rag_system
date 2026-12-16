@@ -14,7 +14,8 @@ uv.lock
 # Ruff 
 .ruff_cache/
 
-# database stuff
+# data folders
+results/
 test_db/
 
 # experimental file
