@@ -1,10 +1,10 @@
-### Idea:
-###### **Start simple** -> evolve with more advanced concepts. **:thread:**
-###### **In the process of implementation** -> learn best practices. **:computer:**
-###### **Build reliably** -> fast is good, as long as it arrives. **:writing_hand:**	
+## Idea:
+##### **Start simple** -> evolve with more advanced concepts. **:thread:**
+##### **In the process of implementation** -> learn best practices. **:computer:**
+##### **Build reliably** -> fast is good, as long as it arrives. **:writing_hand:**	
 
 
-### History:
+## History:
  - Simple RAG -> Load, Chunk, Embed, Store into a vector database. Embed the query, Retrieve top_k. 
  - Added Linters & Static type-checking.
  - Set up a GitHubActions workflow.
@@ -19,25 +19,29 @@
  - Got 241 matches with just Dense retrieval out of 300, but I decided to use a limited amount of documents for now.Would call it a decent first try, will improve further by expanding the data, applying different search methods, introducing RAG evaluation metrics and a framework for that.
  - I updated the vector schema of the collection instead of creating it from scratch, by adding a sparse named vector, which will be used for sparse and hybrid retrievals.
  - Implemented Sparse and Hybrid searches and got the following results -> 
-        - Dense matches: 241
-        - Sparse matches: 230
-        - Hybrid matches: 240
-Judging by the scores - Dense is at the top because I have included only documents which are relevant to answers, more to say, there are no documents, which are not mapped to an answer of a query.Hybrid being higher than Sparse means that it works as intended.Increasing the document volume by introducing new examples from the dataset, which are irrelevant to answers will lead to a scenario which is closer to a real world one and will allow for more meaningful tests.
+
+    |  | Dense | Sparse | Hybrid |
+    | --- | --- | --- | --- |
+    | matches | 241 | 230 | 240 |
+
+
+- Judging by the scores - Dense is at the top because I have included only documents which are relevant to answers, more to say, there are no documents, which are not mapped to an answer of a query.Hybrid being higher than Sparse means that it works as intended.Increasing the document volume by introducing new examples from the dataset, which are irrelevant to answers will lead to a scenario which is closer to a real world one and will allow for more meaningful tests.
 - The full dataset of 5183 documents is now uploaded with both dense and sparse vectors representations.Numbers from the retrievals, which are exact matches, are as follow:
-        - Dense matches: 168
-        - Sparse matches: 155
-        - Hybrid matches: 174 (limit set to - 10 dense and 10 sparse)
-                          175 (limit set to - 20 dense and 20 sparse)
-                          175 (limit set to - 25 dense and 25 sparse)
+
+    |  | Dense | Sparse | Hybrid |
+    | --- | --- | --- | --- |
+    | matches | 168 | 155 | 174 |
+
+
 - I will be deleting the initial FAISS build and continue with just Qdrant for now, instead of testing two different vector databases on the same dataset I will go with another dataset and expand my setup, plus I need to do a reranking but with a CrossEncoder this time, not doing multiple vectors for so many documents since my hardware is a limiting factor at the moment.
 - Added git pre-commit hook, which basically runs commands locally before commiting to github.
 - Built an evaluation pipeline measuring retriever quality with Recall@k.Which measures what fraction of the relevant documents that exist for that query appear in the top k results.Reduced the code, increased the meaning with a metric and the result is speaking by itself:
-        - Recall@10 using Dense Retrieval: 0.839
-        - Recall@20 using Dense Retrieval: 0.870
-        - Recall@10 using Sparse Retrieval: 0.792
-        - Recall@20 using Sparse Retrieval: 0.842
-        - Recall@10 using Hybrid Search: 0.860
-        - Recall@20 using Hybrid Search: 0.900
+
+    |  | Dense Retrieval | Sparse Retrieval | Hybrid Search |
+    | --- | --- | --- | --- |
+    | Recall@10 | 0.839 | 0.792 | 0.860 |
+    | Recall@20 | 0.870 | 0.842 | 0.900 |
+        
 
 - So, I was thinking about different strategies to implement searches with evaluations ... one of them was to perform a dense and sparse retrievals then fuse the results without querying again inside the hybrid search approach, which sounds efficient, but there is one catch -> that I won't be able to measure the latency, since if a Hybrid Search will be used, it will have to perform both dense and sparse retrievals anyway.
 - Second, I was moving in the direction of looping through each query, perform retrievals for each -> do calculations -> save inside something temporary, maybe a dict.After the loop is done, get the mean ... And I did some brain-storming with the AI of how to do that which lead to the arriving at the following:
