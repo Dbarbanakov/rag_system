@@ -108,7 +108,6 @@ try:
     client = QdrantClient(path="db")
 
     k = 10
-
     dense_recall = recall_k(k, dense_df)
     sparse_recall = recall_k(k, sparse_df)
     hybrid_recall = recall_k(k, hybrid_df)
