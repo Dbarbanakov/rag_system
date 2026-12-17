@@ -48,7 +48,9 @@ def print_metrics(metrics_dics: dict) -> None:
 
 def evaluate_results(k: int, df: pl.DataFrame, name: str) -> None:
     print(f"\n{name.title()} Retrieval Evaluation @ {k}:")
+
     evals = get_metrics_k(k, df)
+
     print_metrics(evals)
 
 

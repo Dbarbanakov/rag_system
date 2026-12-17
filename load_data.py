@@ -24,15 +24,15 @@ def get_golden(dataset: Dataset) -> dict:
     return golden
 
 
-corpus_dataset = load_dataset("BeIR/scifact", "corpus")["corpus"]
-queries_dataset = load_dataset("BeIR/scifact", "queries")["queries"]
+corpus = load_dataset("BeIR/scifact", "corpus")["corpus"]
+queries = load_dataset("BeIR/scifact", "queries")["queries"]
 qrels = load_dataset("BeIR/scifact-qrels")["test"]
 
 
 GOLDEN = get_golden(qrels)
 
-CORPUS = list(corpus_dataset)
-QUERIES = [q for q in queries_dataset if str(q["_id"]) in GOLDEN]
+CORPUS = list(corpus)
+QUERIES = [q for q in queries if str(q["_id"]) in GOLDEN]
 
 
 if __name__ == "__main__":

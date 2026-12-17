@@ -1,15 +1,14 @@
 from datetime import datetime
 from time import time
 
-from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from load_data import GOLDEN, QUERIES
 from searches import hybrid_search
+from utils import ENCODER
 
 start = time()
-ENCODER = TextCrossEncoder(model_name="jinaai/jina-reranker-v1-turbo-en")
 
 
 def rerank(query: dict, retrievals: list) -> list[int]:

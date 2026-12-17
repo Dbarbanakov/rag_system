@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from pathlib import Path
 from time import perf_counter
 
 import polars as pl
@@ -8,52 +7,54 @@ from tqdm import tqdm
 
 from load_data import QUERIES
 from searches import dense_retrieval, hybrid_search, sparse_retrieval
-
-RESULTS_DIR = Path(__file__).parent / "results"
-SCHEMA = {
-    "query_id": pl.UInt32,
-    "documents": pl.List(pl.UInt32),
-    "latency": pl.UInt32,
-}
+from utils import DF_SCHEMA, RESULTS_DIR
 
 
-def retrieve(
+def get_df(
     retrieval: Callable[[dict, QdrantClient, int], list],
     client: QdrantClient,
-    limit: int,
-) -> list:
-    """Extract the ids of the retrieved documents from a performed retrieval."""
+    k: int = 20,
+):
+    """
+    How it works:
+    Create the filename, where the dataframe should exist based on the retrieval,
+    each retrieval lives in different file.
+    Check if that file exists,
+        if it does:
+            load it into a df -> return that df
+        else:
+            Run the retrieval for each query, store the result in a list, create a df
+            from that list, save to file -> return the df.
 
-    rows = []
+    Idea: Store the results from the retrieval in a file for calculating metrics,
+          that way both can be done separately.
+    """
 
-    for query in tqdm(QUERIES):
-        start = perf_counter()
-        docs = retrieval(query, client, limit)
-        latency = int((perf_counter() - start) * 1000)
+    def get_rows() -> list[dict]:
+        rows = []
 
-        doc_ids = [doc.payload["id"] for doc in docs]
+        for query in tqdm(QUERIES):
+            start = perf_counter()
+            docs = retrieval(query, client, k)
+            latency = int((perf_counter() - start) * 1000)
 
-        rows.append(
-            {"query_id": query["_id"], "documents": doc_ids, "latency": latency}
-        )
+            rows.append(
+                {
+                    "query_id": query["_id"],
+                    "documents": [doc.payload["id"] for doc in docs],
+                    "latency": latency,
+                }
+            )
+        return rows
 
-    return rows
-
-
-def to_parquet(
-    retrieval: Callable[[dict, QdrantClient, int], list], file: Path
-) -> pl.DataFrame:
-
-    top_20 = retrieve(retrieval, client, 20)
-    df = pl.DataFrame(top_20, schema=SCHEMA)
-    df.write_parquet(file)
-    return df
-
-
-def get_results(retrieval: Callable[[dict, QdrantClient, int], list]):
     file = RESULTS_DIR / f"{getattr(retrieval, '__name__', 'retrieval')}_20.parquet"
 
-    df = pl.read_parquet(file) if file.exists() else to_parquet(retrieval, file)
+    if file.exists():
+        df = pl.read_parquet(file)
+    else:
+        rows = get_rows()
+        df = pl.DataFrame(rows, schema=DF_SCHEMA)
+        df.write_parquet(file, mkdir=True)
 
     return df
 
@@ -61,12 +62,9 @@ def get_results(retrieval: Callable[[dict, QdrantClient, int], list]):
 try:
     client = QdrantClient(path="db")
 
-    if not RESULTS_DIR.exists():
-        RESULTS_DIR.mkdir()
-
-    dense_df = get_results(dense_retrieval)
-    sparse_df = get_results(sparse_retrieval)
-    hybrid_df = get_results(hybrid_search)
+    dense_df = get_df(dense_retrieval, client)
+    sparse_df = get_df(sparse_retrieval, client)
+    hybrid_df = get_df(hybrid_search, client)
 
     if __name__ == "__main__":
         print(dense_df)
