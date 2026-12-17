@@ -9,7 +9,7 @@ from qdrant_client.models import (
 )
 from tqdm import tqdm
 
-from data.scifact.load_data import corpus
+from data.scifact.load_data import CORPUS
 from searches import DENSE_MODEL, SPARSE_MODEL
 
 
@@ -46,7 +46,7 @@ try:
             sparse_vectors_config={"sparse": SparseVectorParams(modifier=Modifier.IDF)},
         )
 
-        points = get_points(corpus)
+        points = get_points(CORPUS)
 
         client.upload_points(
             "db/scifact", points=tqdm(points, desc="Uploading points ...")

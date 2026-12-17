@@ -13,7 +13,7 @@ RESULTS_DIR = Path(__file__).parent / "results"
 SCHEMA = {
     "query_id": pl.UInt32,
     "documents": pl.List(pl.UInt32),
-    "latency": pl.Float32,
+    "latency": pl.UInt32,
 }
 
 
@@ -29,7 +29,7 @@ def retrieve(
     for query in tqdm(QUERIES):
         start = perf_counter()
         docs = retrieval(query, client, limit)
-        latency = round((perf_counter() - start) * 1000)
+        latency = int((perf_counter() - start) * 1000)
 
         doc_ids = [doc.payload["id"] for doc in docs]
 
@@ -64,9 +64,9 @@ try:
     sparse_df = to_parquet(sparse_retrieval)
     hybrid_df = to_parquet(hybrid_search)
 
-    # print(dense_df)
-    # print(sparse_df)
-    # print(hybrid_df)
+    print(dense_df)
+    print(sparse_df)
+    print(hybrid_df)
 
 
 except Exception as e:
