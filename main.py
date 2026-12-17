@@ -64,9 +64,10 @@ try:
     sparse_df = to_parquet(sparse_retrieval)
     hybrid_df = to_parquet(hybrid_search)
 
-    print(dense_df)
-    print(sparse_df)
-    print(hybrid_df)
+    if __name__ == "__main__":
+        print(dense_df)
+        print(sparse_df)
+        print(hybrid_df)
 
 
 except Exception as e:

@@ -23,13 +23,15 @@ def recall_k(k: int, df: pl.DataFrame) -> float:
 try:
     client = QdrantClient(path="db")
 
-    dense_recall = recall_k(20, dense_df)
-    sparse_recall = recall_k(20, sparse_df)
-    hybrid_search = recall_k(20, hybrid_df)
+    k = 5
 
-    print(dense_recall)
-    print(sparse_recall)
-    print(hybrid_search)
+    dense_recall = recall_k(k, dense_df)
+    sparse_recall = recall_k(k, sparse_df)
+    hybrid_recall = recall_k(k, hybrid_df)
+
+    print(f"Recall@{k}: Dense Retrieval - {dense_recall:.3f}")
+    print(f"Recall@{k}: Sparse Retrieval - {sparse_recall:.3f}")
+    print(f"Recall@{k}: Hybrid Search - {hybrid_recall:.3f}")
 
 
 except Exception as e:

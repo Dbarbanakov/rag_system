@@ -23,8 +23,9 @@ for rel in qrels:
     if score == 1:
         GOLDEN[query_id].append(corpus_id)
 
-QUERIES = [q for q in queries_dataset if str(q["_id"]) in GOLDEN]
 CORPUS = list(corpus_dataset)
+QUERIES = [q for q in queries_dataset if str(q["_id"]) in GOLDEN]
 
-print(f"Number of queries - {len(QUERIES)}")
-print(f"Number of documents in the database - {len(CORPUS)}")
+if __name__ == "__main__":
+    print(f"Number of queries - {len(QUERIES)}")
+    print(f"Number of documents in the database - {len(CORPUS)}")
