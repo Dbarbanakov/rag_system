@@ -6,7 +6,7 @@ import polars as pl
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data.scifact.load_data import QUERIES
+from load_data import QUERIES
 from searches import dense_retrieval, hybrid_search, sparse_retrieval
 
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -40,16 +40,20 @@ def retrieve(
     return rows
 
 
-def to_parquet(retrieval):
-    file = RESULTS_DIR / f"{retrieval.__name__}_20.parquet"
+def to_parquet(
+    retrieval: Callable[[dict, QdrantClient, int], list], file: Path
+) -> pl.DataFrame:
 
-    if not file.exists():
-        top_20 = retrieve(retrieval, client, 20)
-        df = pl.DataFrame(top_20, schema=SCHEMA)
-        df.write_parquet(file)
+    top_20 = retrieve(retrieval, client, 20)
+    df = pl.DataFrame(top_20, schema=SCHEMA)
+    df.write_parquet(file)
+    return df
 
-    else:
-        df = pl.read_parquet(file)
+
+def get_results(retrieval: Callable[[dict, QdrantClient, int], list]):
+    file = RESULTS_DIR / f"{getattr(retrieval, '__name__', 'retrieval')}_20.parquet"
+
+    df = pl.read_parquet(file) if file.exists() else to_parquet(retrieval, file)
 
     return df
 
@@ -60,9 +64,9 @@ try:
     if not RESULTS_DIR.exists():
         RESULTS_DIR.mkdir()
 
-    dense_df = to_parquet(dense_retrieval)
-    sparse_df = to_parquet(sparse_retrieval)
-    hybrid_df = to_parquet(hybrid_search)
+    dense_df = get_results(dense_retrieval)
+    sparse_df = get_results(sparse_retrieval)
+    hybrid_df = get_results(hybrid_search)
 
     if __name__ == "__main__":
         print(dense_df)

@@ -9,7 +9,7 @@ from qdrant_client.models import (
 )
 from tqdm import tqdm
 
-from data.scifact.load_data import CORPUS
+from load_data import CORPUS
 from searches import DENSE_MODEL, SPARSE_MODEL
 
 

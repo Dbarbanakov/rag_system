@@ -5,7 +5,7 @@ from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from data.scifact.load_data import GOLDEN, QUERIES
+from load_data import GOLDEN, QUERIES
 from searches import hybrid_search
 
 start = time()
