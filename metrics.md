@@ -11,20 +11,52 @@ How much time does it take from passing a query to receiving the retrieved docum
 - Throughput - Number of queries the retrieval system can process per second.
 
 
+| Metric | Purpose |
+| --- | --- |
+| Precision@k | Relevance of retrieved chunks |
+| Recall@k | Coverage of relevant information |
+| MRR | Position of the first relevant result |
+| NDCG@k | Quality of ranking, considering relevance and position |
+| Faithfulness | Whether generated answers are supported by retrieved context |
+| Answer Relevancy | Whether the generated answer addresses the query |
+
+
+## Precision@k
+#### Question it answers:
+How many retrieved chunks are relevant?
+$$
+Precision@K =
+\frac{\text{Relevant documents in top K}}
+{\text{K}}
+$$
+##### Example:
+10 documents were retrieved, out of which, 4 were relevant -> 
+Precision@10 = 4 / 10 = 0.4
 
 ## Recall@k
-
 #### Question it answers:
-Of all the relevant documents that exist for this query,what fraction appear in the top k results?
-
+How many of all relevant chunks were retrieved?
+$$
+Recall@K =
+\frac{\text{Relevant documents in top K}}
+{\text{Total relevant documents}}
+$$
 ##### Example:
-A query has 4 relevant chunks in the corpus, retriever returns 10 chunks,and 3 of the 4 are among them.
+10 documents were retrieved, the query has a total of 4 relevant documents in the corpus and 3 were present in the retrieval.
 Recall@10 = 3/4 = 0.75
 
-
+## MRR - Mean Reciprocal Rank
+#### Question it answers:
+How early the first relevant document appears.
+$$
+MRR = \frac{1}{N}\sum_{i=1}^{N}\frac{1}{rank_i}
+$$
+    - N = Number of queries.
+    - rank_i = Position of the first relevant document for query \(i\).
+    - If no relevant document is retrieved, its reciprocal rank is 0.
+##### Example:
 
 ## nDCG@10 - Normalized Discounted Cumulative Gain
-
 #### Question it answers:
 How good is the ranking in the top 10, giving more credit to relevant documents placed higher and (optionally) to more highly relevant documents?
 
