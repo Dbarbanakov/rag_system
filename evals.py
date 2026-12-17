@@ -1,4 +1,4 @@
-from functools import wraps
+from collections import defaultdict
 
 import polars as pl
 from qdrant_client import QdrantClient
@@ -7,158 +7,86 @@ from data.scifact.load_data import GOLDEN
 from main import dense_df, hybrid_df, sparse_df
 
 
-def mean(fn):
-    @wraps(fn)
-    def wrapper(k: int, df: pl.DataFrame):
-        total = 0
+def recall_k(k: int, docs: list, gold: list) -> float:
 
-        for row in df.iter_rows():
-            total += fn(k, row)
-
-        return round(total / df.height, 3)
-
-    return wrapper
+    return len(set(gold) & set(docs[:k])) / len(gold)
 
 
-@mean
-def recall_k_deco(k: int, row: tuple) -> float:
-    query_id = row[0]
-    doc_ids = row[1][:k]
-    gold_doc_ids = GOLDEN[str(query_id)]
+def precision_k(k: int, docs: list, gold: list) -> float:
 
-    recall = len(set(gold_doc_ids).intersection(set(doc_ids))) / len(gold_doc_ids)
-    return recall
+    return len(set(gold).intersection(set(docs[:k]))) / k
 
 
-@mean
-def precision_k_deco(k: int, row: tuple) -> float:
-    query_id = row[0]
-    doc_ids = row[1][:k]
-
-    gold_doc_ids = GOLDEN[str(query_id)]
-
-    precision = len(set(gold_doc_ids).intersection(set(doc_ids))) / k
-    return precision
-
-
-@mean
-def mrr_k_deco(k: int, row: tuple) -> float:
-    query_id = row[0]
-    doc_ids = row[1][:k]
-
-    gold_doc_ids = GOLDEN[str(query_id)]
-
-    for i, doc in enumerate(doc_ids, start=1):
-        if doc in gold_doc_ids:
+def mrr_k(k: int, docs: list, gold: list) -> float:
+    for i, doc in enumerate(docs[:k], start=1):
+        if doc in gold:
             return 1 / i
-    else:
-        return 0
+    return 0
 
 
-def recall_k(k: int, df: pl.DataFrame) -> float:
-    total = 0
-
-    for row in df.iter_rows():
-        query_id = row[0]
-        doc_ids = set(row[1][:k])
-
-        gold_doc_ids = set(GOLDEN[str(query_id)])
-
-        recall = len(gold_doc_ids.intersection(doc_ids)) / len(gold_doc_ids)
-        total += recall
-
-    return round(total / df.height, 3)
-
-
-def precision_k(k: int, df: pl.DataFrame) -> float:
-    total = 0
+def get_metrics_k(k: int, df: pl.DataFrame) -> defaultdict:
+    metrics = defaultdict(float)
 
     for row in df.iter_rows():
-        query_id = row[0]
-        doc_ids = set(row[1][:k])
+        query_id = str(row[0])
+        doc_ids = row[1]
 
-        gold_doc_ids = set(GOLDEN[str(query_id)])
+        gold_doc_ids = GOLDEN[query_id]
 
-        precision = len(gold_doc_ids.intersection(doc_ids)) / k
-        total += precision
+        metrics["recall"] += recall_k(k, doc_ids, gold_doc_ids)
+        metrics["precision"] += precision_k(k, doc_ids, gold_doc_ids)
+        metrics["mrr"] += mrr_k(k, doc_ids, gold_doc_ids)
 
-    return round(total / df.height, 3)
+    for k, v in metrics.items():
+        metrics[k] = round(v / df.height, 3)
+
+    return metrics
 
 
-def mrr_k(k: int, df: pl.DataFrame) -> float:
-    total = 0
-    for row in df.iter_rows():
-        query_id = row[0]
-        doc_ids = row[1][:k]
-
-        gold_doc_ids = GOLDEN[str(query_id)]
-
-        mrr = 0
-        for i, doc in enumerate(doc_ids, start=1):
-            if doc in gold_doc_ids:
-                mrr = 1 / i
-                break
-
-        total += mrr
-
-    return round(total / df.height, 3)
+def print_metrics(metrics_dics: dict) -> None:
+    for metric, value in metrics_dics.items():
+        print(f"    {metric} - {value}")
 
 
 try:
     client = QdrantClient(path="db")
 
     k = 10
-    dense_recall = recall_k(k, dense_df)
-    sparse_recall = recall_k(k, sparse_df)
-    hybrid_recall = recall_k(k, hybrid_df)
+    for name, df in {
+        "dense": dense_df,
+        "sparse": sparse_df,
+        "hybrid": hybrid_df,
+    }.items():
+        print(f"\n{name.title()} Retrieval Evaluation @ {k}:")
+        evals = get_metrics_k(k, df)
+        print_metrics(evals)
 
-    print(f"Recall@{k}: Dense Retrieval - {dense_recall:.3f}")
-    print(f"Recall@{k}: Sparse Retrieval - {sparse_recall:.3f}")
-    print(f"Recall@{k}: Hybrid Search - {hybrid_recall:.3f}")
+    # eval_dense_10 = get_metrics_k(k, dense_df)
+    # eval_sparse_10 = get_metrics_k(k, sparse_df)
+    # eval_hybrid_10 = get_metrics_k(k, hybrid_df)
 
-    dense_recall_deco = recall_k_deco(k, dense_df)
-    sparse_recall_deco = recall_k_deco(k, sparse_df)
-    hybrid_recall_deco = recall_k_deco(k, hybrid_df)
+    # print(f"\nDense Retrieval Evaluation @ {k}:")
+    # print_metrics(eval_dense_10)
 
-    print(f"Recall@{k}_deco: Dense Retrieval - {dense_recall_deco:.3f}")
-    print(f"Recall@{k}_deco: Sparse Retrieval - {sparse_recall_deco:.3f}")
-    print(f"Recall@{k}_deco: Hybrid Search - {hybrid_recall_deco:.3f}")
+    # print(f"\nSparse Retrieval Evaluation @ {k}:")
+    # print_metrics(eval_sparse_10)
+
+    # print(f"\nHybrid Search Evaluation @ {k}:")
+    # print_metrics(eval_hybrid_10)
 
     k = 5
+    eval_dense_5 = get_metrics_k(k, dense_df)
+    eval_sparse_5 = get_metrics_k(k, sparse_df)
+    eval_hybrid_5 = get_metrics_k(k, hybrid_df)
 
-    dense_precision = precision_k(k, dense_df)
-    sparse_precision = precision_k(k, sparse_df)
-    hybrid_precision = precision_k(k, hybrid_df)
+    print(f"\nDense Retrieval Evaluation @ {k}:")
+    print_metrics(eval_dense_5)
 
-    print(f"Precision@{k}: Dense Retrieval - {dense_precision:.3f}")
-    print(f"Precision@{k}: Sparse Retrieval - {sparse_precision:.3f}")
-    print(f"Precision@{k}: Hybrid Search - {hybrid_precision:.3f}")
+    print(f"\nSparse Retrieval Evaluation @ {k}:")
+    print_metrics(eval_sparse_5)
 
-    dense_precision_deco = precision_k_deco(k, dense_df)
-    sparse_precision_deco = precision_k_deco(k, sparse_df)
-    hybrid_precision_deco = precision_k_deco(k, hybrid_df)
-
-    print(f"Precision@{k}_deco: Dense Retrieval - {dense_precision_deco:.3f}")
-    print(f"Precision@{k}_deco: Sparse Retrieval - {sparse_precision_deco:.3f}")
-    print(f"Precision@{k}_deco: Hybrid Search - {hybrid_precision_deco:.3f}")
-
-    k = 10
-
-    dense_mrr = mrr_k(k, dense_df)
-    sparse_mrr = mrr_k(k, sparse_df)
-    hybrid_mrr = mrr_k(k, hybrid_df)
-
-    print(f"MRR@{k}: Dense Retrieval - {dense_mrr:.3f}")
-    print(f"MRR@{k}: Sparse Retrieval - {sparse_mrr:.3f}")
-    print(f"MRR@{k}: Hybrid Search - {hybrid_mrr:.3f}")
-
-    dense_mrr_deco = mrr_k_deco(k, dense_df)
-    sparse_mrr_deco = mrr_k_deco(k, sparse_df)
-    hybrid_mrr_deco = mrr_k_deco(k, hybrid_df)
-
-    print(f"MRR@{k}_deco: Dense Retrieval - {dense_mrr_deco:.3f}")
-    print(f"MRR@{k}_deco: Sparse Retrieval - {sparse_mrr_deco:.3f}")
-    print(f"MRR@{k}_deco: Hybrid Search - {hybrid_mrr_deco:.3f}")
+    print(f"\nHybrid Search Evaluation @ {k}:")
+    print_metrics(eval_hybrid_5)
 
 except Exception as e:
     print(f"Evaluations failed due to - {e}")
