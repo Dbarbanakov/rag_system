@@ -49,3 +49,4 @@
         - Calculate evaluation metrics -> after load the results from each retrieval.
 Which turns out to be more practical and elegant solution because I can get top_k with different k and introduce a metric after loading the result from a file instead of running a retrieval to measure the result.
 - Implemented Recall@k with k <= 20, much faster and cleaner approach.
+- Added Precision@k and MRR@k.
