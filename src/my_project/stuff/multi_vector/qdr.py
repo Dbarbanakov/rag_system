@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -17,7 +19,8 @@ from qdrant_client.models import (
 
 load_dotenv()
 
-client = QdrantClient(path="test_db")
+directory = Path(__file__).parent
+client = QdrantClient(path=str(directory / "test_db"))
 
 dense_model = "BAAI/bge-small-en-v1.5"
 colbert_model = "colbert-ir/colbertv2.0"
@@ -25,7 +28,7 @@ sparse_model = "Qdrant/bm25"
 
 
 def get_chunks() -> list[str]:
-    with open("universe.txt") as file:
+    with open(directory / "universe.txt") as file:
         text = file.read().replace("\n", " ")
 
     chunk_size = 500

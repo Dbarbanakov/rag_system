@@ -1,5 +1,5 @@
 [project]
-name = "rag-system"
+name = "my-project"
 version = "0.1.0"
 description = "Simple RAG project as a start and advance to optimization with advanced techniques."
 readme = "README.md"
@@ -50,3 +50,11 @@ line-ending = "auto"
 
 [dependency-groups]
 dev = ["pre-commit>=4.7.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+eval = "my_project.scripts.evals:print_evals"
+main = "my_project.scripts.main:print_retrievals"

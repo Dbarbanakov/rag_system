@@ -6,9 +6,9 @@ import polars as pl
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from load_data import QUERIES
-from utils.config import DF_SCHEMA
-from utils.searches import dense_retrieval, hybrid_search, sparse_retrieval
+from my_project.scripts.load_data import QUERIES
+from my_project.utils.config import DF_SCHEMA
+from my_project.utils.retrievals import RETRIEVALS
 
 
 def results_to_df(retrieval: Callable[[dict, QdrantClient, int], list]) -> pl.DataFrame:
@@ -52,10 +52,17 @@ def get_results(
     return rows
 
 
+def print_retrievals():
+    for retrieval in RETRIEVALS.values():
+        print(results_to_df(retrieval))
+
+
 try:
+    print(f"Started executing {__name__}.")
+
     if __name__ == "__main__":
-        for retrieval in [dense_retrieval, sparse_retrieval, hybrid_search]:
-            print(results_to_df(retrieval))
+        print_retrievals()
+
 
 except Exception as e:
     print(f"Main failed due to - {e}")

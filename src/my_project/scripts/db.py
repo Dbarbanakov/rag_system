@@ -9,8 +9,8 @@ from qdrant_client.models import (
 )
 from tqdm import tqdm
 
-from load_data import CORPUS
-from utils.models import DENSE_MODEL, SPARSE_MODEL
+from my_project.scripts.load_data import CORPUS
+from my_project.utils.models import DENSE_MODEL, SPARSE_MODEL
 
 
 def get_points(documents: list[dict]) -> list[PointStruct]:

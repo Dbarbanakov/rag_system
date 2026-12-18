@@ -60,4 +60,5 @@ Which turns out to be more practical and elegant solution because I can get top_
     - Pass the dataframe for calculations.
     - Iterate over each row -> calculate metrics -> save results
     - Return the mean of the calculations, which describe the evaluation of the retriever.
-        
+- Adopted the ***src/*** layout.As the project started growing I encountered importing from a parent folder, which lead me to this convention.Seems there are another benefits as well, which are left for future.
+- Introduced project scripts - running scripts with a shortcut is quite a good trick, especially with the src layout. 

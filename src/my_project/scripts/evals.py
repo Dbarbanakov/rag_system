@@ -3,9 +3,10 @@ from pathlib import Path
 
 import polars as pl
 
-from load_data import GOLDEN
-from main import dense_retrieval, hybrid_search, results_to_df, sparse_retrieval
-from utils.metrics import mrr_k, precision_k, recall_k
+from my_project.scripts.load_data import GOLDEN
+from my_project.scripts.main import results_to_df
+from my_project.utils.metrics import mrr_k, precision_k, recall_k
+from my_project.utils.retrievals import RETRIEVALS
 
 
 def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
@@ -57,15 +58,9 @@ def create_df(name: str, evals: dict, k: int) -> pl.DataFrame:
     return df
 
 
-try:
-    dfs = {
-        "dense": dense_retrieval,
-        "sparse": sparse_retrieval,
-        "hybrid": hybrid_search,
-    }
-
+def print_evals():
     for k in [5, 10, 25, 20]:
-        for name, retrieval in dfs.items():
+        for name, retrieval in RETRIEVALS.items():
             if check_retrieval(name, k) == "create":
                 print("create")
 
@@ -79,6 +74,12 @@ try:
                 df = create_df(name, evaluation, k)
                 print(df)
 
+
+try:
+    print(f"Started executing {__name__}.")
+
+    if __name__ == "__main__":
+        print_evals()
 
 except Exception as e:
     print(f"Evaluations failed due to - {e}")

@@ -1,7 +1,7 @@
 from qdrant_client import QdrantClient
 from qdrant_client.models import Document, Fusion, FusionQuery, Prefetch
 
-from utils.models import DENSE_MODEL, SPARSE_MODEL
+from my_project.utils.models import DENSE_MODEL, SPARSE_MODEL
 
 
 def dense_retrieval(q: dict, client: QdrantClient, k: int) -> list:
@@ -43,3 +43,10 @@ def hybrid_search(q: dict, client: QdrantClient, k: int) -> list:
         limit=k,
         with_payload=True,
     ).points
+
+
+RETRIEVALS = {
+    "dense": dense_retrieval,
+    "sparse": sparse_retrieval,
+    "hybrid": hybrid_search,
+}

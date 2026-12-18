@@ -4,9 +4,9 @@ from time import time
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from load_data import GOLDEN, QUERIES
-from utils.models import ENCODER
-from utils.searches import hybrid_search
+from my_project.scripts.load_data import GOLDEN, QUERIES
+from my_project.utils.models import RERANKER
+from my_project.utils.retrievals import hybrid_search
 
 start = time()
 
@@ -27,7 +27,7 @@ def rerank(query: dict, retrievals: list) -> list[int]:
     """
 
     texts = [doc.payload["text"] for doc in retrievals]
-    new_scores = list(ENCODER.rerank(query["text"], texts))
+    new_scores = list(RERANKER.rerank(query["text"], texts))
 
     # saving document indices
     ranking = [(i, score) for i, score in enumerate(new_scores)]

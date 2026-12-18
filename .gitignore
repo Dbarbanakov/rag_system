@@ -17,6 +17,7 @@ uv.lock
 # data folders
 results/
 test_db/
+json/
 
 # experimental file
 try.py
