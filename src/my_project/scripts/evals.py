@@ -1,3 +1,4 @@
+import json
 from collections import defaultdict
 
 import polars as pl
@@ -31,9 +32,9 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
 
         gold_doc_ids = GOLDEN[query_id]
 
-        evals[f"recall_{k}"] += recall_k(k, doc_ids, gold_doc_ids)
-        evals[f"precision_{k}"] += precision_k(k, doc_ids, gold_doc_ids)
-        evals[f"mrr_{k}"] += mrr_k(k, doc_ids, gold_doc_ids)
+        evals["Recall"] += recall_k(k, doc_ids, gold_doc_ids)
+        evals["Precision"] += precision_k(k, doc_ids, gold_doc_ids)
+        evals["MRR"] += mrr_k(k, doc_ids, gold_doc_ids)
 
     # convert each metric from sum to mean
     for k, v in evals.items():
@@ -42,7 +43,9 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
     return evals
 
 
-def print_evals():
+def evaluations_to_json():
+    json_dict = {}
+
     for k in [5, 10, 25, 20]:
         for name, retrieval in RETRIEVALS.items():
             retrieval_status = check_retrieval(name, k)
@@ -55,7 +58,7 @@ def print_evals():
                 # retrievals
                 retriever_file = DIR_RETRIEVALS / f"{name}_20.parquet"
                 if retrieval_status == "retrieve":
-                    rows = get_results(retrieval)
+                    rows = get_results(retrieval, 20)
                     retriever_df = pl.DataFrame(rows, schema=DF_SCHEMA)
                     retriever_df.write_parquet(retriever_file)
 
@@ -64,22 +67,35 @@ def print_evals():
 
                 # --------------
                 # evaluations
-                evaluation_file = DIR_EVALUATIONS / f"{name}_{k}.csv"
-                if evaluation_file.exists():
-                    evaluation_df = pl.read_csv(evaluation_file)
-                else:
-                    evaluation = evaluate_retrieval(retriever_df, k)
-                    evaluation_df = pl.from_dict(evaluation)
-                    evaluation_df.write_csv(evaluation_file)
+                # evaluation_file = DIR_EVALUATIONS / f"{name}_{k}.csv"
+                # if evaluation_file.exists():
+                #     evaluation = evaluate_retrieval(retriever_df, k)
+                #     evaluation_df = pl.read_csv(evaluation_file)
+                # else:
+                #     evaluation = evaluate_retrieval(retriever_df, k)
+                #     evaluation_df = pl.from_dict(evaluation)
+                #     evaluation_df.write_csv(evaluation_file)
+                # print(evaluation_df)
 
-                print(evaluation_df)
+                # to json
+                evaluation = evaluate_retrieval(retriever_df, k)
+                json_dict[f"{name}@{k}"] = evaluation
+
+    return json_dict
+
+
+def to_json():
+    json_text = evaluations_to_json()
+
+    with open(DIR_EVALUATIONS / "evals.json", "w", encoding="utf-8") as f:
+        json.dump(json_text, f, indent=2, ensure_ascii=False)
 
 
 try:
     print(f"Started executing {__name__}.")
 
     if __name__ == "__main__":
-        print_evals()
+        print(evaluations_to_json())
 
 except Exception as e:
     print(f"Evaluations failed due to - {e}")

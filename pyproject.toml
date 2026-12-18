@@ -56,4 +56,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.scripts]
-eval = "my_project.scripts.evals:print_evals"
+eval = "my_project.scripts.evals:to_json"

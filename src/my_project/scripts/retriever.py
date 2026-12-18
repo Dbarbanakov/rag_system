@@ -8,8 +8,8 @@ from my_project.scripts.load_data import QUERIES
 
 
 def get_results(
-    retrieval: Callable[[dict, QdrantClient, int], list], k: int = 20
-) -> list:
+    retrieval: Callable[[dict, QdrantClient, int], list], k: int
+) -> list[dict[str, int | list[int]]]:
     client = QdrantClient(path="data/db")
 
     rows = []
@@ -33,10 +33,6 @@ def get_results(
 
 try:
     print(f"Started executing {__name__}.")
-
-    # if __name__ == "__main__":
-    # for name, retrieval in RETRIEVALS.items():
-    #     print(results_to_df(retrieval, name))
 
 
 except Exception as e:
