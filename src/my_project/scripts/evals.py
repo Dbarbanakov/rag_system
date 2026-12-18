@@ -31,7 +31,8 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
 
 def check_retrieval(name: str, k: int) -> str:
     # check whether a file, which should store results from the retriever exists
-    lookup_dir = Path.cwd() / "results" / "retrievals"
+    lookup_dir = Path.cwd() / "data" / "retrievals"
+    lookup_dir.mkdir(parents=True, exist_ok=True)
 
     for file in lookup_dir.iterdir():
         fname, top_k = file.stem.split("_")
@@ -40,13 +41,13 @@ def check_retrieval(name: str, k: int) -> str:
         if fname == name:
             return "success"
 
-    # When the name of the retrieval is missing and k is less than
-    # the default limit for retrieval - 20.
+    # When there is no file pointing to such retrieve
+    # and the number of retrieved results is greater than or equal to k.
     return "retrieve"
 
 
 def create_df(name: str, evals: dict, k: int) -> pl.DataFrame:
-    file = Path.cwd() / "results" / "evaluations" / f"{name}_{k}.csv"
+    file = Path.cwd() / "data" / "evaluations" / f"{name}_{k}.csv"
     file.parent.mkdir(parents=True, exist_ok=True)
 
     if file.exists():
@@ -61,14 +62,16 @@ def create_df(name: str, evals: dict, k: int) -> pl.DataFrame:
 def print_evals():
     for k in [5, 10, 25, 20]:
         for name, retrieval in RETRIEVALS.items():
-            if check_retrieval(name, k) == "create":
-                print("create")
+            retrieval_status = check_retrieval(name, k)
 
-            elif check_retrieval(name, k) == "failed":
+            if retrieval_status == "retrieve":
+                print("retrieve")
+
+            elif retrieval_status == "failed":
                 # Trying to get top k elements from a table with less rows than k.
                 print("k used for evaluation is greater than k used for retrieval.")
 
-            elif check_retrieval(name, k) == "success":
+            elif retrieval_status == "success":
                 dataframe = results_to_df(retrieval)
                 evaluation = evaluate_retrieval(dataframe, k)
                 df = create_df(name, evaluation, k)

@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 from time import time
 
 from qdrant_client import QdrantClient
@@ -42,9 +43,11 @@ def rerank(query: dict, retrievals: list) -> list[int]:
 
 
 try:
-    client = QdrantClient(path="db")
+    client = QdrantClient(path="data/db")
 
-    with open("scores.txt", "w") as f:
+    directory = Path(__file__).parent
+
+    with open(directory / "scores.txt", "w") as f:
         f.write(f"Started at -> {datetime.fromtimestamp(start):%d.%m.%Y %H:%M:%S}\n\n")
 
     success, failure, unchanged = 0, 0, 0

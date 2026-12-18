@@ -32,7 +32,7 @@ def get_points(documents: list[dict]) -> list[PointStruct]:
 
 
 try:
-    client = QdrantClient(path="scifact")
+    client = QdrantClient(path="data/db")
 
     if not client.collection_exists("scifact"):
         client.create_collection(
@@ -49,7 +49,7 @@ try:
         points = get_points(CORPUS)
 
         client.upload_points(
-            "db/scifact", points=tqdm(points, desc="Uploading points ...")
+            "scifact", points=tqdm(points, desc="Uploading points ...")
         )
         print(f"Number of points in the collection: {client.count('scifact')}")
 

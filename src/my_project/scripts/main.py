@@ -7,15 +7,20 @@ from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from my_project.scripts.load_data import QUERIES
-from my_project.utils.config import DF_SCHEMA
 from my_project.utils.retrievals import RETRIEVALS
+
+DF_SCHEMA = {
+    "query_id": pl.UInt32,
+    "documents": pl.List(pl.UInt32),
+    "latency": pl.UInt32,
+}
 
 
 def results_to_df(retrieval: Callable[[dict, QdrantClient, int], list]) -> pl.DataFrame:
 
     # extract the name of the retrieval - dense_retrieval -> dense
     name = getattr(retrieval, "__name__", "default").split("_")[0]
-    file = Path.cwd() / "results" / "retrievals" / f"{name}_20.parquet"
+    file = Path.cwd() / "data" / "retrievals" / f"{name}_20.parquet"
     file.parent.mkdir(parents=True, exist_ok=True)
 
     if file.exists():
@@ -31,7 +36,7 @@ def results_to_df(retrieval: Callable[[dict, QdrantClient, int], list]) -> pl.Da
 def get_results(
     retrieval: Callable[[dict, QdrantClient, int], list], k: int = 20
 ) -> list:
-    client = QdrantClient(path="db")
+    client = QdrantClient(path="data/db")
 
     rows = []
     for query in tqdm(QUERIES):
