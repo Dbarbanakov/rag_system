@@ -4,7 +4,7 @@ from pathlib import Path
 import polars as pl
 
 from load_data import GOLDEN
-from main import dense_df, hybrid_df, sparse_df
+from main import dense_retrieval, hybrid_search, results_to_df, sparse_retrieval
 from utils.metrics import mrr_k, precision_k, recall_k
 
 
@@ -28,15 +28,20 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
     return evals
 
 
-def check_retrieval(name: str, k: int) -> bool:
+def check_retrieval(name: str, k: int) -> str:
+    # check whether a file, which should store results from the retriever exists
     lookup_dir = Path.cwd() / "results" / "retrievals"
 
     for file in lookup_dir.iterdir():
         fname, top_k = file.stem.split("_")
-        if int(top_k) >= k and fname == name:
-            return True
+        if k > int(top_k):
+            return "failed"
+        if fname == name:
+            return "success"
 
-    return False
+    # When the name of the retrieval is missing and k is less than
+    # the default limit for retrieval - 20.
+    return "retrieve"
 
 
 def create_df(name: str, evals: dict, k: int) -> pl.DataFrame:
@@ -54,20 +59,25 @@ def create_df(name: str, evals: dict, k: int) -> pl.DataFrame:
 
 try:
     dfs = {
-        "dense": dense_df,
-        "sparse": sparse_df,
-        "hybrid": hybrid_df,
+        "dense": dense_retrieval,
+        "sparse": sparse_retrieval,
+        "hybrid": hybrid_search,
     }
 
     for k in [5, 10, 25, 20]:
-        for name, dataframe in dfs.items():
-            if not check_retrieval(name, k):
-                print("df missing")
-                # create df from main.py
-                continue
-            evaluation = evaluate_retrieval(dataframe, k)
-            df = create_df(name, evaluation, k)
-            print(df)
+        for name, retrieval in dfs.items():
+            if check_retrieval(name, k) == "create":
+                print("create")
+
+            elif check_retrieval(name, k) == "failed":
+                # Trying to get top k elements from a table with less rows than k.
+                print("k used for evaluation is greater than k used for retrieval.")
+
+            elif check_retrieval(name, k) == "success":
+                dataframe = results_to_df(retrieval)
+                evaluation = evaluate_retrieval(dataframe, k)
+                df = create_df(name, evaluation, k)
+                print(df)
 
 
 except Exception as e:
