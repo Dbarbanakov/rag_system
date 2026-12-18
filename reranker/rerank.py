@@ -1,14 +1,16 @@
 from datetime import datetime
 from time import time
 
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from load_data import GOLDEN, QUERIES
-from searches import hybrid_search
-from utils import ENCODER
+from utils.models import ENCODER_MODEL
+from utils.searches import hybrid_search
 
 start = time()
+encoder = TextCrossEncoder(ENCODER_MODEL)
 
 
 def rerank(query: dict, retrievals: list) -> list[int]:
@@ -27,7 +29,7 @@ def rerank(query: dict, retrievals: list) -> list[int]:
     """
 
     texts = [doc.payload["text"] for doc in retrievals]
-    new_scores = list(ENCODER.rerank(query["text"], texts))
+    new_scores = list(encoder.rerank(query["text"], texts))
 
     # saving document indices
     ranking = [(i, score) for i, score in enumerate(new_scores)]

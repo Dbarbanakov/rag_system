@@ -1,25 +1,10 @@
 from collections import defaultdict
 
 import polars as pl
-from qdrant_client import QdrantClient
 
 from load_data import GOLDEN
 from main import dense_df, hybrid_df, sparse_df
-
-
-def recall_k(k: int, docs: list, golden_docs: list) -> float:
-    return len(set(golden_docs) & set(docs[:k])) / len(golden_docs)
-
-
-def precision_k(k: int, docs: list, golden_docs: list) -> float:
-    return len(set(golden_docs).intersection(set(docs[:k]))) / k
-
-
-def mrr_k(k: int, docs: list, golden_docs: list) -> float:
-    for i, doc in enumerate(docs[:k], start=1):
-        if doc in golden_docs:
-            return 1 / i
-    return 0
+from utils.metrics import mrr_k, precision_k, recall_k
 
 
 def get_metrics_k(k: int, df: pl.DataFrame) -> defaultdict:
@@ -55,8 +40,6 @@ def evaluate_results(k: int, df: pl.DataFrame, name: str) -> None:
 
 
 try:
-    client = QdrantClient(path="db")
-
     dfs = {
         "dense": dense_df,
         "sparse": sparse_df,
@@ -70,6 +53,3 @@ try:
 
 except Exception as e:
     print(f"Evaluations failed due to - {e}")
-
-finally:
-    client.close()

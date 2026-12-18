@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 from time import perf_counter
 
 import polars as pl
@@ -6,13 +7,12 @@ from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from load_data import QUERIES
-from searches import dense_retrieval, hybrid_search, sparse_retrieval
-from utils import DF_SCHEMA, RESULTS_DIR
+from utils.config import DF_SCHEMA
+from utils.searches import dense_retrieval, hybrid_search, sparse_retrieval
 
 
 def get_df(
     retrieval: Callable[[dict, QdrantClient, int], list],
-    client: QdrantClient,
     k: int = 20,
 ):
     """
@@ -29,9 +29,14 @@ def get_df(
     Idea: Store the results from the retrieval in a file for calculating metrics,
           that way both can be done separately.
     """
+    retrieval_name = getattr(retrieval, "__name__", "retrieval")
+    file = Path.cwd() / "results" / f"{retrieval_name}_20.parquet"
 
-    def get_rows() -> list[dict]:
+    if file.exists():
+        df = pl.read_parquet(file)
+    else:
         rows = []
+        client = QdrantClient(path="db")
 
         for query in tqdm(QUERIES):
             start = perf_counter()
@@ -45,14 +50,9 @@ def get_df(
                     "latency": latency,
                 }
             )
-        return rows
 
-    file = RESULTS_DIR / f"{getattr(retrieval, '__name__', 'retrieval')}_20.parquet"
+        client.close()
 
-    if file.exists():
-        df = pl.read_parquet(file)
-    else:
-        rows = get_rows()
         df = pl.DataFrame(rows, schema=DF_SCHEMA)
         df.write_parquet(file, mkdir=True)
 
@@ -60,11 +60,9 @@ def get_df(
 
 
 try:
-    client = QdrantClient(path="db")
-
-    dense_df = get_df(dense_retrieval, client)
-    sparse_df = get_df(sparse_retrieval, client)
-    hybrid_df = get_df(hybrid_search, client)
+    dense_df = get_df(dense_retrieval)
+    sparse_df = get_df(sparse_retrieval)
+    hybrid_df = get_df(hybrid_search)
 
     if __name__ == "__main__":
         print(dense_df)
@@ -74,6 +72,3 @@ try:
 
 except Exception as e:
     print(f"Main failed due to - {e}")
-
-finally:
-    client.close()
