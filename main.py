@@ -29,8 +29,8 @@ def get_df(
     Idea: Store the results from the retrieval in a file for calculating metrics,
           that way both can be done separately.
     """
-    retrieval_name = getattr(retrieval, "__name__", "retrieval")
-    file = Path.cwd() / "results" / f"{retrieval_name}_20.parquet"
+    retrieval_name = getattr(retrieval, "__name__", "default").split("_")[0]
+    file = Path.cwd() / "results" / "retrievals" / f"{retrieval_name}_20.parquet"
 
     if file.exists():
         df = pl.read_parquet(file)
