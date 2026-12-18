@@ -57,4 +57,3 @@ build-backend = "hatchling.build"
 
 [project.scripts]
 eval = "my_project.scripts.evals:print_evals"
-main = "my_project.scripts.main:print_retrievals"
