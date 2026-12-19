@@ -9,7 +9,7 @@ from my_project.scripts.load_data import QUERIES
 
 def get_results(
     retrieval: Callable[[dict, QdrantClient, int], list], k: int
-) -> list[dict[str, int | list[int]]]:
+) -> list[dict]:
     client = QdrantClient(path="data/db")
 
     rows = []

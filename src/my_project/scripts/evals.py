@@ -1,10 +1,9 @@
 from collections import defaultdict
 
-import polars as pl
-
 from my_project.config import (
-    DF_SCHEMA_RESULTS,
+    DIR_EVALUATIONS,
     DIR_RETRIEVALS,
+    read_json,
     to_json,
 )
 from my_project.scripts.load_data import GOLDEN
@@ -26,12 +25,13 @@ def check_retrieval(name: str, k: int) -> str:
     return "retrieve"
 
 
-def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
+def evaluate_retrieval(rows: list[dict], k: int) -> dict:
     evals = defaultdict(float)
 
-    for row in df.iter_rows():
-        query_id = str(row[0])
-        doc_ids = row[1]
+    # for row in df.iter_rows():
+    for row in rows:
+        query_id = str(row["query_id"])
+        doc_ids = row["documents"]
 
         gold_doc_ids = GOLDEN[query_id]
 
@@ -41,7 +41,7 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
 
     # convert each metric from sum to mean
     for k, v in evals.items():
-        evals[k] = round(v / df.height, 3)
+        evals[k] = round(v / len(rows), 3)
 
     return evals
 
@@ -62,16 +62,15 @@ def run_evals() -> None:
                 retriever_file = DIR_RETRIEVALS / f"{name}_20.json"
                 if retrieval_status == "retrieve":
                     rows = get_results(retrieval, 20)
-                    retriever_df = pl.DataFrame(rows, schema=DF_SCHEMA_RESULTS)
-                    retriever_df.write_json(retriever_file)
+                    to_json(rows, retriever_file)
 
                 elif retrieval_status == "success":
-                    retriever_df = pl.read_json(retriever_file)
+                    rows = read_json(retriever_file)
 
-                evaluation = evaluate_retrieval(retriever_df, k)
+                evaluation = evaluate_retrieval(rows, k)
                 json_dict[f"{name}@{k}"] = evaluation
 
-    to_json(json_dict)
+    to_json(json_dict, (DIR_EVALUATIONS / "evals.json"))
 
 
 try:

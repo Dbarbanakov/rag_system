@@ -1,11 +1,11 @@
 from collections import defaultdict
 from time import perf_counter
+from typing import Any
 
-import polars as pl
 from datasets import load_dataset
 from dotenv import load_dotenv
 
-from my_project.config import DIR_DATASETS
+from my_project.config import DIR_DATASETS, read_json, to_json
 
 load_dotenv()
 
@@ -26,10 +26,10 @@ def get_golden() -> dict:
 
     # load the data
     if qrels_file.is_file():
-        qrels = pl.read_json(qrels_file).to_dicts()
+        qrels = read_json(qrels_file)
     else:
         qrels = list(load_dataset(f"BeIR/{dataset_name}-qrels")["test"])
-        pl.DataFrame(list(qrels)).write_json(qrels_file)
+        to_json(qrels, qrels_file)
 
     goldens = defaultdict(list)
     # append what is relevant
@@ -44,27 +44,36 @@ def get_golden() -> dict:
     return goldens
 
 
-def get_corpus() -> list:
+def get_corpus() -> list[dict[str, Any]]:
     corpus_file = DIR_DATASETS / dataset_name / "corpus.json"
 
     if corpus_file.is_file():
-        corpus = pl.read_json(corpus_file).to_dicts()
+        corpus = read_json(corpus_file)
     else:
         corpus = list(load_dataset(f"BeIR/{dataset_name}", "corpus")["corpus"])
-        df_corpus = pl.DataFrame(list(corpus))
-        df_corpus.write_json(corpus_file)
+        to_json(corpus, corpus_file)
+
+    if not isinstance(corpus, list):
+        raise TypeError(
+            f"Expected a list in {corpus_file}, got {type(corpus).__name__}"
+        )
 
     return corpus
 
 
-def get_queries() -> list:
+def get_queries() -> list[dict[str, Any]]:
     queries_file = DIR_DATASETS / dataset_name / "queries.json"
 
     if queries_file.is_file():
-        queries = pl.read_json(queries_file).to_dicts()
+        queries = read_json(queries_file)
     else:
         queries = list(load_dataset(f"BeIR/{dataset_name}", "queries")["queries"])
-        pl.DataFrame(list(queries)).write_json(queries_file)
+        to_json(queries, queries_file)
+
+    if not isinstance(queries, list):
+        raise TypeError(
+            f"Expected a list in {queries_file}, got {type(queries).__name__}"
+        )
 
     # Return queries with relevant document mappings,
     # so they can be used for evaluation.

@@ -1,13 +1,17 @@
 import json
 from pathlib import Path
+from typing import Any
 
-import polars as pl
 
+def to_json(json_text: dict | list, file: Path) -> None:
 
-def to_json(json_text: dict) -> None:
-
-    with open(DIR_EVALUATIONS / "evals.json", "w", encoding="utf-8") as f:
+    with open(file, "w", encoding="utf-8") as f:
         json.dump(json_text, f, indent=2, ensure_ascii=False)
+
+
+def read_json(file: Path) -> Any:
+    with open(file, encoding="utf-8") as f:
+        return json.load(f)
 
 
 DIR_DATASETS = Path.cwd() / "data" / "datasets"
@@ -18,10 +22,3 @@ DIR_RETRIEVALS.mkdir(parents=True, exist_ok=True)
 
 DIR_EVALUATIONS = Path.cwd() / "data" / "evaluations"
 DIR_EVALUATIONS.mkdir(parents=True, exist_ok=True)
-
-
-DF_SCHEMA_RESULTS = {
-    "query_id": pl.UInt32,
-    "documents": pl.List(pl.UInt32),
-    "latency": pl.UInt32,
-}

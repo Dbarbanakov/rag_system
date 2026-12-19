@@ -1,8 +1,8 @@
 {
   "dense@5": {
-    "Recall": 0.762,
-    "Precision": 0.171,
-    "MRR": 0.66
+    "Recall": 0.0,
+    "Precision": 0.0,
+    "MRR": 0.0
   },
   "sparse@5": {
     "Recall": 0.724,
@@ -15,9 +15,9 @@
     "MRR": 0.689
   },
   "dense@10": {
-    "Recall": 0.839,
-    "Precision": 0.095,
-    "MRR": 0.671
+    "Recall": 0.0,
+    "Precision": 0.0,
+    "MRR": 0.0
   },
   "sparse@10": {
     "Recall": 0.792,
@@ -30,9 +30,9 @@
     "MRR": 0.698
   },
   "dense@20": {
-    "Recall": 0.87,
-    "Precision": 0.049,
-    "MRR": 0.673
+    "Recall": 0.0,
+    "Precision": 0.0,
+    "MRR": 0.0
   },
   "sparse@20": {
     "Recall": 0.842,
