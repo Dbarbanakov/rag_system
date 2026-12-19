@@ -3,7 +3,7 @@ from collections import defaultdict
 
 import polars as pl
 
-from my_project.config import DF_SCHEMA, DIR_EVALUATIONS, DIR_RETRIEVALS
+from my_project.config import DF_SCHEMA_RESULTS, DIR_EVALUATIONS, DIR_RETRIEVALS
 from my_project.scripts.load_data import GOLDEN
 from my_project.scripts.retriever import get_results
 from my_project.utils.metrics import mrr_k, precision_k, recall_k
@@ -59,25 +59,12 @@ def evaluations_to_json():
                 retriever_file = DIR_RETRIEVALS / f"{name}_20.parquet"
                 if retrieval_status == "retrieve":
                     rows = get_results(retrieval, 20)
-                    retriever_df = pl.DataFrame(rows, schema=DF_SCHEMA)
+                    retriever_df = pl.DataFrame(rows, schema=DF_SCHEMA_RESULTS)
                     retriever_df.write_parquet(retriever_file)
 
                 elif retrieval_status == "success":
                     retriever_df = pl.read_parquet(retriever_file)
 
-                # --------------
-                # evaluations
-                # evaluation_file = DIR_EVALUATIONS / f"{name}_{k}.csv"
-                # if evaluation_file.exists():
-                #     evaluation = evaluate_retrieval(retriever_df, k)
-                #     evaluation_df = pl.read_csv(evaluation_file)
-                # else:
-                #     evaluation = evaluate_retrieval(retriever_df, k)
-                #     evaluation_df = pl.from_dict(evaluation)
-                #     evaluation_df.write_csv(evaluation_file)
-                # print(evaluation_df)
-
-                # to json
                 evaluation = evaluate_retrieval(retriever_df, k)
                 json_dict[f"{name}@{k}"] = evaluation
 
