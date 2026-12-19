@@ -2,14 +2,18 @@ from datetime import datetime
 from pathlib import Path
 from time import time
 
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
+from my_project.config import ENCODER_MODEL
 from my_project.scripts.load_data import GOLDEN, QUERIES
-from my_project.utils.models import RERANKER
 from my_project.utils.retrievals import hybrid_search
 
 start = time()
+
+
+RERANKER = TextCrossEncoder(ENCODER_MODEL)
 
 
 def rerank(query: dict, retrievals: list) -> list[int]:

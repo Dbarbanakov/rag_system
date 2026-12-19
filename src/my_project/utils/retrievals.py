@@ -1,7 +1,7 @@
 from qdrant_client import QdrantClient
 from qdrant_client.models import Document, Fusion, FusionQuery, Prefetch
 
-from my_project.utils.models import DENSE_MODEL, SPARSE_MODEL
+from my_project.config import DENSE_MODEL, SPARSE_MODEL
 
 
 def dense_retrieval(q: dict, client: QdrantClient, k: int) -> list:
