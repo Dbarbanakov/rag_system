@@ -1,6 +1,14 @@
+import json
 from pathlib import Path
 
 import polars as pl
+
+
+def to_json(json_text: dict) -> None:
+
+    with open(DIR_EVALUATIONS / "evals.json", "w", encoding="utf-8") as f:
+        json.dump(json_text, f, indent=2, ensure_ascii=False)
+
 
 DIR_DATASETS = Path.cwd() / "data" / "datasets"
 DIR_DATASETS.mkdir(parents=True, exist_ok=True)

@@ -62,5 +62,7 @@ Which turns out to be more practical and elegant solution because I can get top_
     - Return the mean of the calculations, which describe the evaluation of the retriever.
 - Adopted the ***src/*** layout.As the project started growing I encountered importing from a parent folder, which lead me to this convention.Seems there are another benefits as well, which are left for future.
 - Introduced project scripts - running scripts with a shortcut is quite a good trick, especially with the src layout.
-- Results from evaluations are saved to a json file now.
-- The dataset is now saved to a json file so when the file is present, the dataset gets loaded from there, instead from cache.Loading time went down from 5 to 0.04 seconds.Format stays intact for the moment, which can be a future trouble.
+- Results from evaluations are saved to a JSON file now.
+- The dataset is now saved to a JSON file so when the file is present, the dataset gets loaded from there, instead from cache.Loading time went down from 5 to 0.04 seconds.Format stays intact for the moment, which can be a future trouble.
+- Introduced JSON format with saving the results from the retrievals as well, it preserves the nesting of 'documents': list[ids](I went with parquet because of nesting),  is faster than parquet files and can be inspected from the editor.
+- Now running evaluations without querying the database went down from 6-ish seconds to less than a second.

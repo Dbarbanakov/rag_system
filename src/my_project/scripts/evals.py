@@ -1,9 +1,12 @@
-import json
 from collections import defaultdict
 
 import polars as pl
 
-from my_project.config import DF_SCHEMA_RESULTS, DIR_EVALUATIONS, DIR_RETRIEVALS
+from my_project.config import (
+    DF_SCHEMA_RESULTS,
+    DIR_RETRIEVALS,
+    to_json,
+)
 from my_project.scripts.load_data import GOLDEN
 from my_project.scripts.retriever import get_results
 from my_project.utils.metrics import mrr_k, precision_k, recall_k
@@ -43,7 +46,7 @@ def evaluate_retrieval(df: pl.DataFrame, k: int) -> dict:
     return evals
 
 
-def evaluations_to_json():
+def run_evals() -> None:
     json_dict = {}
 
     for k in [5, 10, 25, 20]:
@@ -56,33 +59,24 @@ def evaluations_to_json():
 
             else:
                 # retrievals
-                retriever_file = DIR_RETRIEVALS / f"{name}_20.parquet"
+                retriever_file = DIR_RETRIEVALS / f"{name}_20.json"
                 if retrieval_status == "retrieve":
                     rows = get_results(retrieval, 20)
                     retriever_df = pl.DataFrame(rows, schema=DF_SCHEMA_RESULTS)
-                    retriever_df.write_parquet(retriever_file)
+                    retriever_df.write_json(retriever_file)
 
                 elif retrieval_status == "success":
-                    retriever_df = pl.read_parquet(retriever_file)
+                    retriever_df = pl.read_json(retriever_file)
 
                 evaluation = evaluate_retrieval(retriever_df, k)
                 json_dict[f"{name}@{k}"] = evaluation
 
-    return json_dict
-
-
-def to_json():
-    json_text = evaluations_to_json()
-
-    with open(DIR_EVALUATIONS / "evals.json", "w", encoding="utf-8") as f:
-        json.dump(json_text, f, indent=2, ensure_ascii=False)
+    to_json(json_dict)
 
 
 try:
-    print(f"Started executing {__name__}.")
-
     if __name__ == "__main__":
-        print(evaluations_to_json())
+        print(run_evals())
 
 except Exception as e:
     print(f"Evaluations failed due to - {e}")
