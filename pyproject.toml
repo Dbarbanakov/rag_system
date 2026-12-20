@@ -55,4 +55,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.scripts]
-eval = "my_project.scripts.evals:run_evals"
+app = "my_project.__main__:main"

@@ -1,4 +1,10 @@
+import logging
+
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from my_project.scripts.load_data import get_dataset
+
+logger = logging.getLogger(__name__)
 
 config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -6,7 +12,7 @@ config = ConfigDict(populate_by_name=True, extra="forbid")
 class CorpusDoc(BaseModel):
     model_config = config
 
-    id: str = Field(alias="_id", min_length=1)
+    id: int = Field(alias="_id", ge=0)
     title: str
     text: str = Field(min_length=1)
 
@@ -19,7 +25,7 @@ class CorpusDoc(BaseModel):
 class Query(BaseModel):
     model_config = config
 
-    id: str = Field(alias="_id", min_length=1)
+    id: int = Field(alias="_id", ge=0)
     title: str
     text: str = Field(min_length=1)
 
@@ -33,14 +39,13 @@ class Qrel(BaseModel):
 
 
 def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
-    valid_rows, errors = [], []
+    valid_rows = []
 
     for i, row in enumerate(rows):
         try:
             valid_rows.append(model.model_validate(row))
         except ValidationError as e:
-            errors.append((i, e.errors(include_input=False)))
-            # log here
+            logger.error(f"Invalid row: {i}, {e.errors(include_input=False)}")
 
     return valid_rows
 
@@ -86,11 +91,24 @@ def validate_dataset(
     # Relation references existing queries and documents.
     qrels_valid = []
     for rel in qrels_unique:
-        if str(rel.query_id) not in q_ids_set:
+        if rel.query_id not in q_ids_set:
             print("relation not in queries", rel.query_id)
-        elif str(rel.corpus_id) not in doc_ids_set:
+        elif rel.corpus_id not in doc_ids_set:
             print("relation not in corpus", rel.corpus_id)
         else:
             qrels_valid.append(rel)
 
     return (corpus_valid, queries_valid, qrels_valid)
+
+
+def valid_dataset():
+    # 1. Load the data
+    corpus_raw, queries_raw, qrels_raw = get_dataset()
+
+    # 2. Validate individual records
+    corpus = validate_rows(corpus_raw, CorpusDoc)
+    queries = validate_rows(queries_raw, Query)
+    qrels = validate_rows(qrels_raw, Qrel)
+
+    # 3. Validate relationships between datasets.
+    return validate_dataset(corpus, queries, qrels)

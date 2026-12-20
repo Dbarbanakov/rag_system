@@ -10,21 +10,20 @@ from qdrant_client.models import (
 from tqdm import tqdm
 
 from my_project.config import DENSE_MODEL, SPARSE_MODEL
-from my_project.scripts.load_data import CORPUS
 
 
-def get_points(documents: list[dict]) -> list[PointStruct]:
+def get_points(documents: list) -> list[PointStruct]:
     return [
         PointStruct(
             id=i + 1,
             vector={
-                "dense": Document(text=doc["text"], model=DENSE_MODEL),
-                "sparse": Document(text=doc["text"], model=SPARSE_MODEL),
+                "dense": Document(text=doc.text, model=DENSE_MODEL),
+                "sparse": Document(text=doc.text, model=SPARSE_MODEL),
             },
             payload={
-                "id": doc["_id"],
-                "title": doc["title"],
-                "text": doc["text"],
+                "id": doc.id,
+                "title": doc.title,
+                "text": doc.text,
             },
         )
         for i, doc in enumerate(documents)
@@ -46,7 +45,7 @@ try:
             sparse_vectors_config={"sparse": SparseVectorParams(modifier=Modifier.IDF)},
         )
 
-        points = get_points(CORPUS)
+        points = get_points(["to", "be", "fixed"])
 
         client.upload_points(
             "scifact", points=tqdm(points, desc="Uploading points ...")

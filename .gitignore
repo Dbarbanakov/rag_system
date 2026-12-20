@@ -17,5 +17,9 @@ uv.lock
 # data folders
 test_db/
 
+# log
+app.log
+
 # experimental files
 try/
+rerank.py

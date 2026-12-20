@@ -4,24 +4,23 @@ from time import perf_counter
 from qdrant_client import QdrantClient
 from tqdm import tqdm
 
-from my_project.scripts.load_data import QUERIES
 from my_project.utils.validation import Query
 
 
 def get_results(
-    retrieval: Callable[[Query, QdrantClient, int], list], k: int
+    queries: list[Query], retrieval: Callable[[Query, QdrantClient, int], list], k: int
 ) -> list[dict]:
     client = QdrantClient(path="data/db")
 
     rows = []
-    for query in tqdm(QUERIES):
+    for query in tqdm(queries):
         start = perf_counter()
         docs = retrieval(query, client, k)
         latency = int((perf_counter() - start) * 1000)
 
         rows.append(
             {
-                "query_id": int(query.id),
+                "query_id": query.id,
                 "documents": [int(doc.payload["id"]) for doc in docs],
                 "latency": latency,
             }
@@ -30,11 +29,3 @@ def get_results(
     client.close()
 
     return rows
-
-
-try:
-    print(f"Started executing {__name__}.")
-
-
-except Exception as e:
-    print(f"Main failed due to - {e}")
