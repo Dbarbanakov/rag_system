@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-config = ConfigDict(populate_by_name=True, extra="forbid", frozen=True)
+config = ConfigDict(populate_by_name=True, extra="forbid")
 
 
 class CorpusDoc(BaseModel):
@@ -20,15 +20,8 @@ class Query(BaseModel):
     model_config = config
 
     id: str = Field(alias="_id", min_length=1)
-    title: str | None
+    title: str
     text: str = Field(min_length=1)
-
-    @field_validator("title", mode="before")
-    @classmethod
-    def empty_str_to_none(cls, v: str) -> str | None:
-        if isinstance(v, str) and v.strip() == "":
-            return None
-        return v
 
 
 class Qrel(BaseModel):

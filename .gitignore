@@ -18,4 +18,4 @@ uv.lock
 test_db/
 
 # experimental files
-try.py
+try/
