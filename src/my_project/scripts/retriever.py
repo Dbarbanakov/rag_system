@@ -5,10 +5,11 @@ from qdrant_client import QdrantClient
 from tqdm import tqdm
 
 from my_project.scripts.load_data import QUERIES
+from my_project.utils.validation import Query
 
 
 def get_results(
-    retrieval: Callable[[dict, QdrantClient, int], list], k: int
+    retrieval: Callable[[Query, QdrantClient, int], list], k: int
 ) -> list[dict]:
     client = QdrantClient(path="data/db")
 
@@ -20,8 +21,8 @@ def get_results(
 
         rows.append(
             {
-                "query_id": query["_id"],
-                "documents": [doc.payload["id"] for doc in docs],
+                "query_id": int(query.id),
+                "documents": [int(doc.payload["id"]) for doc in docs],
                 "latency": latency,
             }
         )
