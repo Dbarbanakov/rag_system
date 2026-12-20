@@ -70,66 +70,80 @@ def get_golden(relations: list[Qrel]) -> dict:
     return goldens
 
 
-# ------------------
 # 1. Load the data
-
 corpus_raw = get_corpus()
 qrels_raw = get_relations()
 queries_raw = get_queries()
 
-# ------------------
-# 2. Validate individual records
 
+# 2. Validate individual records
 corpus = validate_rows(corpus_raw, CorpusDoc)
 queries = validate_rows(queries_raw, Query)
 qrels = validate_rows(qrels_raw, Qrel)
 
-# ------------------
+
 # 3. Validate relationships between datasets.
+def validate_dataset(
+    corpus: list[CorpusDoc], queries: list[Query], qrels: list[Qrel]
+) -> tuple:
+    """
+    - Every query has a unique ID.
+    - Every document has a unique ID.
+    - Every qrel references an existing query.
+    - Every qrel references an existing document.
+    - There are no duplicate query-document pairs.
 
-# - Every query has a unique ID.
-# - Every document has a unique ID.
-# - Every qrel references an existing query.
-# - Every qrel references an existing document.
-# - There are no duplicate query-document pairs.
+    """
 
-# Unique relations
-qrel_ids = [(rel.query_id, rel.corpus_id) for rel in qrels]
-qrel_ids_set = set(qrel_ids)
-if len(qrel_ids) > len(qrel_ids_set):
-    print(f"Duplicates dropped from qrels: {len(qrel_ids) - len(qrel_ids_set)}")
-    qrels = [qrel for qrel in qrels if qrel["query-id"] in qrel_ids_set]
+    # Unique docs
+    doc_ids = [doc.id for doc in corpus]
+    doc_ids_set = set(doc_ids)
+    if len(doc_ids) > len(doc_ids_set):
+        print(f"Duplicates dropped from corpus: {len(doc_ids) - len(doc_ids_set)}")
+        corpus_valid = [doc for doc in corpus if doc.id in doc_ids_set]
+    else:
+        corpus_valid = corpus
+
+    # Unique queries
+    q_ids = [q.id for q in queries]
+    q_ids_set = set(q_ids)
+    if len(q_ids) > len(q_ids_set):
+        print(f"Duplicates dropped from queries: {len(q_ids) - len(q_ids_set)}")
+        queries_valid = [q for q in queries if q.id in q_ids_set]
+    else:
+        queries_valid = queries
+
+    # Unique relations
+    qrel_ids = [(rel.query_id, rel.corpus_id) for rel in qrels]
+    qrel_ids_set = set(qrel_ids)
+    if len(qrel_ids) > len(qrel_ids_set):
+        print(f"Duplicates dropped from qrels: {len(qrel_ids) - len(qrel_ids_set)}")
+        qrels_unique = [qrel for qrel in qrels if qrel.query_id in qrel_ids_set]
+    else:
+        qrels_unique = qrels
+
+    # Relation references existing queries and documents.
+    qrels_valid = []
+    for rel in qrels_unique:
+        if str(rel.query_id) not in q_ids_set:
+            print("relation not in queries", rel.query_id)
+        elif str(rel.corpus_id) not in doc_ids_set:
+            print("relation not in corpus", rel.corpus_id)
+        else:
+            qrels_valid.append(rel)
+
+    return (corpus_valid, queries_valid, qrels_valid)
 
 
-# Unique docs
-doc_ids = [doc.id for doc in corpus]
-doc_ids_set = set(doc_ids)
-if len(doc_ids) > len(doc_ids_set):
-    print(f"Duplicates dropped from corpus: {len(doc_ids) - len(doc_ids_set)}")
-    corpus = [doc for doc in corpus if doc.id in doc_ids_set]
+corpus_valid, queries_valid, qrels_valid = validate_dataset(corpus, queries, qrels)
 
-
-# Unique queries
-q_ids = [q.id for q in queries]
-q_ids_set = set(q_ids)
-if len(q_ids) > len(q_ids_set):
-    print(f"Duplicates dropped from queries: {len(q_ids) - len(q_ids_set)}")
-    queries = [q for q in queries if q.id in q_ids_set]
-
-# Relation references existing queries and documents.
-for rel in qrels:
-    if str(rel.query_id) not in q_ids_set:
-        print("relation not in queries", rel.query_id)
-    if str(rel.corpus_id) not in doc_ids_set:
-        print("relation not in corpus", rel.corpus_id)
+CORPUS = corpus_valid
 
 # Create Golden dataset from valid relations.
-GOLDEN = get_golden(qrels)
+GOLDEN = get_golden(qrels_valid)
 
 # Filter queries so they exist in the Golden dataset.
-QUERIES = [q for q in queries if q.id in GOLDEN]
-
-CORPUS = corpus
+QUERIES = [q for q in queries_valid if q.id in GOLDEN]
 
 
 if __name__ == "__main__":
