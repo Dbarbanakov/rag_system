@@ -25,14 +25,14 @@ def get_golden(relations: list[Qrel]) -> dict:
 
 
 def to_json(json_text: dict | list, file: Path) -> None:
-    logger.info(f"Writing to a JSON file -> {file.stem}")
+    logger.info(f"Write JSON -> {file.stem}")
 
     with open(file, "w", encoding="utf-8") as f:
         json.dump(json_text, f, indent=2, ensure_ascii=False)
 
 
 def read_json(file: Path) -> Any:
-    logger.info(f"Reading from a JSON file -> {file.stem}")
+    logger.info(f"Read JSON -> {file.stem}")
 
     with open(file, encoding="utf-8") as f:
         return json.load(f)

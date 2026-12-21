@@ -8,7 +8,7 @@ from tqdm import tqdm
 
 from my_project.db_scripts.retrievals import RETRIEVALS
 from my_project.scripts.validation import Query
-from my_project.utils.helpers import read_json, to_json
+from my_project.utils.helpers import to_json
 
 DIR_RETRIEVALS = Path.cwd() / "data" / "retrievals"
 DIR_RETRIEVALS.mkdir(parents=True, exist_ok=True)
@@ -16,8 +16,10 @@ DIR_RETRIEVALS.mkdir(parents=True, exist_ok=True)
 logger = logging.getLogger(__name__)
 
 
-def get_results(
-    queries: list[Query], retrieval: Callable[[Query, QdrantClient, int], list], k: int
+def query_db(
+    queries: list[Query],
+    retrieval: Callable[[Query, QdrantClient, int], list],
+    k: int = 20,
 ) -> list[dict]:
     client = QdrantClient(path="data/db")
 
@@ -40,38 +42,12 @@ def get_results(
     return rows
 
 
-def check_retrieval(name: str, k: int) -> str:
-    for file in DIR_RETRIEVALS.iterdir():
-        file_name, top_k = file.stem.split("_")
-        if k > int(top_k):
-            # Trying to get top k elements from a table with less rows than k.
-            logger.warning(
-                "k used for evaluation is greater than k used for retrieval."
-            )
-        if file_name == name:
-            return "success"
-
-    # When there is no file pointing to such retrieve
-    # and the number of retrieved results is greater than or equal to k.
-    return "retrieve"
-
-
-def do_stuff(queries: list[Query], k: int) -> list[tuple[str, list[dict]]]:
-
-    rows_list = []
+def check_retrievals(queries: list[Query]):
+    # list comprehension turns eg: ...dir/to/file/dense_20.py -> dense
+    dir_filenames = [file.stem.split("_")[0] for file in DIR_RETRIEVALS.iterdir()]
 
     for name, retrieval in RETRIEVALS.items():
-        retriever_file = DIR_RETRIEVALS / f"{name}_20.json"
-
-        retrieval_status = check_retrieval(name, k)
-
-        if retrieval_status == "retrieve":
-            rows = get_results(queries, retrieval, 20)
-            to_json(rows, retriever_file)
-
-        else:
-            rows = read_json(retriever_file)
-
-        rows_list.append((name, rows))
-
-    return rows_list
+        if name not in dir_filenames:
+            result = query_db(queries, retrieval)
+            filename = DIR_RETRIEVALS / f"{name}_20.json"
+            to_json(result, filename)
