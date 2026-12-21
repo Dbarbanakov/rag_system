@@ -1,3 +1,5 @@
+import logging
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -11,6 +13,8 @@ from tqdm import tqdm
 
 from my_project.config import DENSE_MODEL, SPARSE_MODEL
 from my_project.scripts.validation import CorpusDoc
+
+logger = logging.getLogger(__name__)
 
 
 def db_init(corpus: list[CorpusDoc]) -> None:
@@ -54,16 +58,17 @@ def db_init(corpus: list[CorpusDoc]) -> None:
 
             print(f"Database created with {client.count('scifact').count} points.")
 
-    except Exception as e:
-        print(f"Database was not created due to - {e}")
+    except Exception:
+        logging.exception("There is a problem with the database.")
 
     finally:
         if client.count("scifact").count == len(corpus):
-            print(
-                "Number of points in the collection matches the number of documents:",
-                len(corpus),
+            logging.info(
+                f"Collection size matches the number of documents: {len(corpus)}"
             )
-            print("Database initialized.")
+
         else:
-            print("There is mismatch between the number of points and documents.")
+            logging.error(
+                "There is mismatch between the number of points and documents."
+            )
         client.close()

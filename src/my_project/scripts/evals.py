@@ -11,7 +11,6 @@ logger = logging.getLogger(__name__)
 def evaluate_retrieval(rows: list[dict], k: int, golden) -> dict:
     evals = defaultdict(float)
 
-    # for row in df.iter_rows():
     for row in rows:
         query_id = row["query_id"]
         doc_ids = row["documents"]

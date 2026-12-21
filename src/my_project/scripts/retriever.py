@@ -42,12 +42,17 @@ def query_db(
     return rows
 
 
-def check_retrievals(queries: list[Query]):
+def retrieve(queries: list[Query]):
+    """
+    Check the files in the directory with saved results from querying the database,
+    if one of the following records *** dense, sparse, hybrid *** is missing ->
+    query the database -> save the results in JSON format.
+    """
+
     # list comprehension turns eg: ...dir/to/file/dense_20.py -> dense
     dir_filenames = [file.stem.split("_")[0] for file in DIR_RETRIEVALS.iterdir()]
 
     for name, retrieval in RETRIEVALS.items():
         if name not in dir_filenames:
             result = query_db(queries, retrieval)
-            filename = DIR_RETRIEVALS / f"{name}_20.json"
-            to_json(result, filename)
+            to_json(result, DIR_RETRIEVALS / f"{name}_20.json")
