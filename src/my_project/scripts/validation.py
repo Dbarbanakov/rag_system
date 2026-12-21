@@ -2,8 +2,6 @@ import logging
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from my_project.scripts.load_data import get_dataset
-
 logger = logging.getLogger(__name__)
 
 config = ConfigDict(populate_by_name=True, extra="forbid")
@@ -101,9 +99,11 @@ def validate_dataset(
     return (corpus_valid, queries_valid, qrels_valid)
 
 
-def valid_dataset():
+def valid_dataset(
+    dataset: tuple[list, list, list],
+) -> tuple[list[CorpusDoc], list[Query], list[Qrel]]:
     # 1. Load the data
-    corpus_raw, queries_raw, qrels_raw = get_dataset()
+    corpus_raw, queries_raw, qrels_raw = dataset
 
     # 2. Validate individual records
     corpus = validate_rows(corpus_raw, CorpusDoc)

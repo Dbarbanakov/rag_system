@@ -1,41 +1,11 @@
 import logging
 from collections import defaultdict
+from pathlib import Path
 
-from my_project.config import DIR_EVALUATIONS, DIR_RETRIEVALS
-from my_project.db_scripts.retrievals import RETRIEVALS
-from my_project.scripts.retriever import get_results
-from my_project.utils.helpers import mrr_k, precision_k, read_json, recall_k, to_json
-from my_project.utils.validation import Qrel, Query
+DIR_EVALUATIONS = Path.cwd() / "data" / "evaluations"
+DIR_EVALUATIONS.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger(__name__)
-
-
-def get_golden(relations: list[Qrel]) -> dict:
-    # Maps query ids to relevant documents.
-    # Returns -> query_id: [doc1, doc2]
-
-    goldens = defaultdict(list)
-
-    for rel in relations:
-        query_id, doc_id = rel.query_id, rel.corpus_id
-
-        if rel.score == 1:
-            goldens[query_id].append(doc_id)
-
-    return goldens
-
-
-def check_retrieval(name: str, k: int) -> str:
-    for file in DIR_RETRIEVALS.iterdir():
-        file_name, top_k = file.stem.split("_")
-        if k > int(top_k):
-            return "failed"
-        if file_name == name:
-            return "success"
-
-    # When there is no file pointing to such retrieve
-    # and the number of retrieved results is greater than or equal to k.
-    return "retrieve"
 
 
 def evaluate_retrieval(rows: list[dict], k: int, golden) -> dict:
@@ -59,30 +29,17 @@ def evaluate_retrieval(rows: list[dict], k: int, golden) -> dict:
     return evals
 
 
-def run_evals(queries: list[Query], golden: dict[int, int]) -> None:
-    json_dict = {}
+# metrics
+def recall_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
+    return len(set(golden_docs) & set(docs[:k])) / len(golden_docs)
 
-    for k in [5, 10, 25, 20]:
-        for name, retrieval in RETRIEVALS.items():
-            retrieval_status = check_retrieval(name, k)
 
-            if retrieval_status == "failed":
-                # Trying to get top k elements from a table with less rows than k.
-                logger.warning(
-                    "k used for evaluation is greater than k used for retrieval."
-                )
+def precision_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
+    return len(set(golden_docs).intersection(set(docs[:k]))) / k
 
-            else:
-                # retrievals
-                retriever_file = DIR_RETRIEVALS / f"{name}_20.json"
-                if retrieval_status == "retrieve":
-                    rows = get_results(queries, retrieval, 20)
-                    to_json(rows, retriever_file)
 
-                elif retrieval_status == "success":
-                    rows = read_json(retriever_file)
-
-                evaluation = evaluate_retrieval(rows, k, golden)
-                json_dict[f"{name}@{k}"] = evaluation
-
-    to_json(json_dict, (DIR_EVALUATIONS / "evals.json"))
+def mrr_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
+    for i, doc in enumerate(docs[:k], start=1):
+        if doc in golden_docs:
+            return 1 / i
+    return 0

@@ -1,9 +1,27 @@
 import json
 import logging
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from my_project.scripts.validation import Qrel
+
 logger = logging.getLogger(__name__)
+
+
+def get_golden(relations: list[Qrel]) -> dict:
+    # Maps query ids to relevant documents.
+    # Returns -> query_id: [doc1, doc2]
+
+    goldens = defaultdict(list)
+
+    for rel in relations:
+        query_id, doc_id = rel.query_id, rel.corpus_id
+
+        if rel.score == 1:
+            goldens[query_id].append(doc_id)
+
+    return goldens
 
 
 def to_json(json_text: dict | list, file: Path) -> None:
@@ -18,19 +36,3 @@ def read_json(file: Path) -> Any:
 
     with open(file, encoding="utf-8") as f:
         return json.load(f)
-
-
-# metrics
-def recall_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
-    return len(set(golden_docs) & set(docs[:k])) / len(golden_docs)
-
-
-def precision_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
-    return len(set(golden_docs).intersection(set(docs[:k]))) / k
-
-
-def mrr_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
-    for i, doc in enumerate(docs[:k], start=1):
-        if doc in golden_docs:
-            return 1 / i
-    return 0
