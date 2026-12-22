@@ -1,10 +1,14 @@
 import logging
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 logger = logging.getLogger(__name__)
 
-config = ConfigDict(populate_by_name=True, extra="forbid")
+config = ConfigDict(
+    populate_by_name=True,
+    extra="forbid",
+    str_strip_whitespace=True,
+)
 
 
 class CorpusDoc(BaseModel):
@@ -13,11 +17,6 @@ class CorpusDoc(BaseModel):
     id: int = Field(alias="_id", ge=0)
     title: str
     text: str = Field(min_length=1)
-
-    @field_validator("title", "text")
-    @classmethod
-    def strip(cls, v: str) -> str:
-        return v.strip()
 
 
 class Query(BaseModel):
@@ -42,8 +41,9 @@ def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
     for i, row in enumerate(rows):
         try:
             valid_rows.append(model.model_validate(row))
-        except ValidationError:
+        except ValidationError as e:
             logger.exception(f"Invalid row: {i}.")
+            raise e
 
     return valid_rows
 
