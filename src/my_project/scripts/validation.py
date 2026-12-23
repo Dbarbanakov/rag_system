@@ -32,7 +32,7 @@ class Qrel(BaseModel):
 
     query_id: int = Field(alias="query-id", ge=0)
     corpus_id: int = Field(alias="corpus-id", ge=0)
-    score: int = Field(ge=0)
+    score: int = Field(ge=0, lt=2)
 
 
 def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
@@ -41,9 +41,8 @@ def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
     for i, row in enumerate(rows):
         try:
             valid_rows.append(model.model_validate(row))
-        except ValidationError as e:
+        except ValidationError:
             logger.exception(f"Invalid row: {i}.")
-            raise e
 
     return valid_rows
 

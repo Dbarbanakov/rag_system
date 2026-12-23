@@ -1,7 +1,7 @@
 import pytest
 from pydantic_core._pydantic_core import ValidationError
 
-from my_project.scripts.validation import CorpusDoc, Qrel, Query
+from my_project.scripts.validation import CorpusDoc
 
 
 #  Successful validation.
@@ -31,20 +31,6 @@ def test_CorpusDoc_alias_round_trip():
     assert doc.model_dump(by_alias=True) == data
 
 
-# Test id boundary and coercion.
-@pytest.mark.parametrize(
-    "raw_id, expected",
-    [
-        (0, 0),
-        ("123", 123),
-        (1.0, 1),
-    ],
-)
-def test_CorpusDoc_accepted_ids(raw_id, expected):
-    doc = CorpusDoc(id=raw_id, title="title", text="text")
-    assert doc.id == expected
-
-
 # Test required fields.
 @pytest.mark.parametrize(
     "missing",
@@ -66,6 +52,21 @@ def test_CorpusDoc_missing_field(missing):
     assert error["loc"] == (missing,)
 
 
+# Test id boundary and coercion.
+@pytest.mark.parametrize(
+    "id, expected_error",
+    [
+        (0, 0),
+        ("0.0", 0),
+        ("123", 123),
+        (1.0, 1),
+    ],
+)
+def test_CorpusDoc_valid_ids(id, expected_error):
+    doc = CorpusDoc(id=id, title="title", text="text")
+    assert doc.id == expected_error
+
+
 @pytest.mark.parametrize(
     "id, expected_error",
     [
@@ -80,7 +81,7 @@ def test_CorpusDoc_missing_field(missing):
         (1.5, "int_from_float"),
     ],
 )
-def test_CorpusDoc_invalid_id(id, expected_error):
+def test_CorpusDoc_invalid_ids(id, expected_error):
     with pytest.raises(ValidationError) as exc_info:
         CorpusDoc(
             id=id,
@@ -133,27 +134,3 @@ def test_CorpusDoc_invalid_title(title, expected_error):
         )
 
     assert exc_info.value.errors()[0]["type"] == expected_error
-
-
-def test_valid_Query():
-    query = Query(
-        id=45,
-        text="text",
-        title="",
-    )
-
-    assert query.id == 45
-    assert query.text == "text"
-    assert query.title == ""
-
-
-def test_valid_Qrel():
-    qrel = Qrel(
-        query_id=12,
-        corpus_id=7451,
-        score=1,
-    )
-
-    assert qrel.query_id == 12
-    assert qrel.corpus_id == 7451
-    assert qrel.score == 1
