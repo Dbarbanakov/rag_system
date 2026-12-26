@@ -30,7 +30,7 @@ def evaluate_retrieval(rows: list[dict], k: int, golden) -> dict:
 
 # metrics
 def recall_k(k: int, docs: list[int], golden_docs: list[int]) -> float:
-    return len(set(golden_docs) & set(docs[:k])) / len(golden_docs)
+    return len(set(golden_docs).intersection(set(docs[:k]))) / len(golden_docs)
 
 
 def precision_k(k: int, docs: list[int], golden_docs: list[int]) -> float:

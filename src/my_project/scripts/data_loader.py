@@ -10,11 +10,10 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
-def get_dataset_scifact() -> tuple[list, list, list]:
+def load_scifact() -> tuple[list, list, list]:
     """
-    Load the SciFact dataset from either ->
-    - a file if it is present
-    - or download it from HuggingFace then save for future use.
+    Load the SciFact dataset from the local cache if present.
+    Otherwise, download it from HuggingFace and save it for future use.
     """
 
     directory = Path.cwd() / "data" / "datasets" / "scifact"

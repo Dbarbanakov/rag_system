@@ -3,10 +3,10 @@ from time import perf_counter
 
 from my_project.db_scripts.db import db_init
 from my_project.logger import setup_logging
-from my_project.scripts.evals import DIR_EVALUATIONS, evaluate_retrieval
-from my_project.scripts.load_data import get_dataset_scifact
+from my_project.scripts.data_loader import load_scifact
+from my_project.scripts.evaluation import DIR_EVALUATIONS, evaluate_retrieval
 from my_project.scripts.retriever import DIR_RETRIEVALS, retrieve
-from my_project.scripts.validation import valid_dataset
+from my_project.scripts.validation import prepare_dataset
 from my_project.utils.helpers import get_golden, read_json, to_json
 
 logger = logging.getLogger(__name__)
@@ -20,11 +20,11 @@ def main() -> None:
     setup_logging()
 
     # 1. Get the Dataset.
-    dataset = get_dataset_scifact()
+    dataset = load_scifact()
     logger.info("Dataset loaded.")
 
     # 2. Validate.
-    corpus, queries_all, qrels = valid_dataset(dataset)
+    corpus, queries_all, qrels = prepare_dataset(dataset)
     logger.info("Validation done.")
 
     # 3. Check / Create vector db.

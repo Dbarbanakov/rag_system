@@ -8,13 +8,13 @@ from my_project.scripts.validation import CorpusDoc
 def test_CorpusDoc_valid():
     doc = CorpusDoc(
         id=123,
-        text="title",
-        title="text",
+        title="title",
+        text="text",
     )
 
     assert doc.id == 123
-    assert doc.text == "title"
-    assert doc.title == "text"
+    assert doc.title == "title"
+    assert doc.text == "text"
 
 
 # Test id alias.

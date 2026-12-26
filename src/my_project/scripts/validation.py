@@ -1,4 +1,5 @@
 import logging
+from operator import attrgetter
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -35,7 +36,13 @@ class Qrel(BaseModel):
     score: int = Field(ge=0, lt=2)
 
 
-def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
+def filter_valid_rows[T: BaseModel](rows: list[dict], model: type[T]) -> list[T]:
+    """
+    Check each row if it matches the Pydantic model.
+    Either appends if valid or logs the row number and continues.
+    Returns only valid rows.
+    """
+
     valid_rows = []
 
     for i, row in enumerate(rows):
@@ -49,75 +56,61 @@ def validate_rows(rows: list[dict], model: type[BaseModel]) -> list:
 
 def validate_dataset(
     corpus: list[CorpusDoc], queries: list[Query], qrels: list[Qrel]
-) -> tuple:
-    """
-    - Every query has a unique ID.
-    - Every document has a unique ID.
-    - Every qrel references an existing query.
-    - Every qrel references an existing document.
-    - There are no duplicate query-document pairs.
-    """
-
-    # Unique docs
-    doc_ids = [doc.id for doc in corpus]
-    doc_ids_set = set(doc_ids)
-    if len(doc_ids) > len(doc_ids_set):
-        logging.error(
-            f"Duplicates dropped from corpus: {len(doc_ids) - len(doc_ids_set)}"
-        )
-        corpus_valid = [doc for doc in corpus if doc.id in doc_ids_set]
-    else:
-        corpus_valid = corpus
-
-    # Unique queries
-    q_ids = [q.id for q in queries]
-    q_ids_set = set(q_ids)
-    if len(q_ids) > len(q_ids_set):
-        logging.error(f"Duplicates dropped from queries: {len(q_ids) - len(q_ids_set)}")
-        queries_valid = [q for q in queries if q.id in q_ids_set]
-    else:
-        queries_valid = queries
-
-    # Unique relations
-    qrel_ids = [(rel.query_id, rel.corpus_id) for rel in qrels]
-    qrel_ids_set = set(qrel_ids)
-    if len(qrel_ids) > len(qrel_ids_set):
-        logging.error(
-            f"Duplicates dropped from qrels: {len(qrel_ids) - len(qrel_ids_set)}"
-        )
-        qrels_unique = [qrel for qrel in qrels if qrel.query_id in qrel_ids_set]
-    else:
-        qrels_unique = qrels
-
-    # Relation references existing queries and documents.
-    qrels_valid = []
-    for rel in qrels_unique:
-        if rel.query_id not in q_ids_set:
-            logging.error("relation not in queries", rel.query_id)
-        elif rel.corpus_id not in doc_ids_set:
-            logging.error("relation not in corpus", rel.corpus_id)
-        else:
-            qrels_valid.append(rel)
-
-    return (corpus_valid, queries_valid, qrels_valid)
-
-
-def valid_dataset(
-    dataset: tuple[list, list, list],
 ) -> tuple[list[CorpusDoc], list[Query], list[Qrel]]:
     """
-    Validate dataset:
-     - each row is checked whether it matches a Pydantic model's data schema.
-     - the dataset is checked as one - whether relations point to an existing ids
-       and if there are duplicate rows.Both are dropped if present.
+    Remove rows that break the integrity of the dataset.
+
+    Drops duplicate document IDs, query IDs and query-document pairs,
+    then qrels that reference a missing query or document.
     """
-    # 1. Load the data
+
+    def drop_duplicates[T](rows: list[T], name: str, *fields: str) -> list[T]:
+        """Keep the first row for each unique combination of fields."""
+        get_key = attrgetter(*fields)
+        unique = {}
+
+        for row in rows:
+            unique.setdefault(get_key(row), row)
+
+        dropped = len(rows) - len(unique)
+        if dropped:
+            logging.warning(
+                "Dropped %d rows with duplicates %s, from %s", dropped, fields, name
+            )
+
+        return list(unique.values())
+
+    corpus_valid = drop_duplicates(corpus, "corpus", "id")
+    queries_valid = drop_duplicates(queries, "queries", "id")
+    qrels_unique = drop_duplicates(qrels, "qrels", "query_id", "corpus_id")
+
+    query_ids = {q.id for q in queries_valid}
+    doc_ids = {d.id for d in corpus_valid}
+
+    qrels_valid = [
+        r for r in qrels_unique if r.query_id in query_ids and r.corpus_id in doc_ids
+    ]
+
+    dropped = len(qrels_unique) - len(qrels_valid)
+    if dropped:
+        logging.warning("Dropped %d qrels with missing query or document", dropped)
+
+    return corpus_valid, queries_valid, qrels_valid
+
+
+def prepare_dataset(
+    dataset: tuple[list[dict], list[dict], list[dict]],
+) -> tuple[list[CorpusDoc], list[Query], list[Qrel]]:
+    """
+    Turn raw corpus, query and qrel rows into a clean dataset.
+
+    Rows that don't match their Pydantic model are dropped first,
+    then duplicates and qrels with missing references.
+    """
     corpus_raw, queries_raw, qrels_raw = dataset
 
-    # 2. Validate individual records
-    corpus = validate_rows(corpus_raw, CorpusDoc)
-    queries = validate_rows(queries_raw, Query)
-    qrels = validate_rows(qrels_raw, Qrel)
-
-    # 3. Validate relationships between datasets.
-    return validate_dataset(corpus, queries, qrels)
+    return validate_dataset(
+        filter_valid_rows(corpus_raw, CorpusDoc),
+        filter_valid_rows(queries_raw, Query),
+        filter_valid_rows(qrels_raw, Qrel),
+    )
