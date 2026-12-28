@@ -56,9 +56,15 @@ markers = [
     "slow: tests that take a long time",
     "integration: tests that need external services",
 ]
+[tool.coverage.run]
+source = ["my_project"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
 
 [dependency-groups]
-dev = ["pre-commit>=4.7.0"]
+dev = ["pre-commit>=4.7.0", "pytest-cov>=7.1.0"]
 
 [build-system]
 requires = ["hatchling"]
