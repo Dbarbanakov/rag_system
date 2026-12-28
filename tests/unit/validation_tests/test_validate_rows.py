@@ -1,49 +1,21 @@
 import logging
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from my_project.scripts.validation import filter_valid_rows
 
 
-def validation_error():
-    return ValidationError.from_exception_data("Model", [])
+class Row(BaseModel):
+    value: int
 
 
-@pytest.fixture
-def model(mocker):
-    return mocker.MagicMock()
+def test_keeps_valid_rows_in_order_and_logs_invalid_indexes(caplog):
+    rows = [{"value": "bad"}, {"value": 1}, {}, {"value": 2}]
 
+    result = filter_valid_rows(rows, Row)
 
-def test_passes_each_row_to_the_model_in_order(model, mocker):
-    sentinel, call = mocker.sentinel, mocker.call
-    model.model_validate.side_effect = [sentinel.a, sentinel.b]
-
-    result = filter_valid_rows([sentinel.row0, sentinel.row1], model)
-
-    assert model.model_validate.call_args_list == [
-        call(sentinel.row0),
-        call(sentinel.row1),
-    ]
-    assert result == [sentinel.a, sentinel.b]
-
-
-def test_empty_input(model):
-    assert filter_valid_rows([], model) == []
-    model.model_validate.assert_not_called()
-
-
-def test_skips_failures_and_logs_their_indexes(model, mocker, caplog):
-    sentinel = mocker.sentinel
-    model.model_validate.side_effect = [
-        validation_error(),
-        sentinel.a,
-        validation_error(),
-    ]
-
-    result = filter_valid_rows([{}, {}, {}], model)
-
-    assert result == [sentinel.a]
+    assert result == [Row(value=1), Row(value=2)]
     assert [r.getMessage() for r in caplog.records] == [
         "Invalid row: 0.",
         "Invalid row: 2.",
@@ -51,6 +23,10 @@ def test_skips_failures_and_logs_their_indexes(model, mocker, caplog):
     for record in caplog.records:
         assert record.levelno == logging.ERROR
         assert record.exc_info[0] is ValidationError
+
+
+def test_empty_input():
+    assert filter_valid_rows([], Row) == []
 
 
 def test_other_exceptions_propagate_and_stop_processing(model):
