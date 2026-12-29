@@ -1,5 +1,4 @@
 import logging
-from operator import attrgetter
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -12,7 +11,7 @@ config = ConfigDict(
 )
 
 
-class CorpusDoc(BaseModel):
+class TextRecord(BaseModel):
     model_config = config
 
     id: int = Field(alias="_id", ge=0)
@@ -20,12 +19,12 @@ class CorpusDoc(BaseModel):
     text: str = Field(min_length=1)
 
 
-class Query(BaseModel):
-    model_config = config
+class CorpusDoc(TextRecord):
+    pass
 
-    id: int = Field(alias="_id", ge=0)
-    title: str
-    text: str = Field(min_length=1)
+
+class Query(TextRecord):
+    pass
 
 
 class Qrel(BaseModel):
@@ -49,7 +48,7 @@ def filter_valid_rows[T: BaseModel](rows: list[dict], model: type[T]) -> list[T]
         try:
             valid_rows.append(model.model_validate(row))
         except ValidationError:
-            logger.exception(f"Invalid row: {i}.")
+            logger.warning(f"Invalid row: {i}.")
 
     return valid_rows
 
@@ -66,15 +65,15 @@ def validate_dataset(
 
     def drop_duplicates[T](rows: list[T], name: str, *fields: str) -> list[T]:
         """Keep the first row for each unique combination of fields."""
-        get_key = attrgetter(*fields)
         unique = {}
 
         for row in rows:
-            unique.setdefault(get_key(row), row)
+            key = tuple(getattr(row, field) for field in fields)
+            unique.setdefault(key, row)
 
         dropped = len(rows) - len(unique)
         if dropped:
-            logging.warning(
+            logger.warning(
                 "Dropped %d rows with duplicates %s, from %s", dropped, fields, name
             )
 
@@ -96,21 +95,3 @@ def validate_dataset(
         logging.warning("Dropped %d qrels with missing query or document", dropped)
 
     return corpus_valid, queries_valid, qrels_valid
-
-
-def prepare_dataset(
-    dataset: tuple[list[dict], list[dict], list[dict]],
-) -> tuple[list[CorpusDoc], list[Query], list[Qrel]]:
-    """
-    Turn raw corpus, query and qrel rows into a clean dataset.
-
-    Rows that don't match their Pydantic model are dropped first,
-    then duplicates and qrels with missing references.
-    """
-    corpus_raw, queries_raw, qrels_raw = dataset
-
-    return validate_dataset(
-        filter_valid_rows(corpus_raw, CorpusDoc),
-        filter_valid_rows(queries_raw, Query),
-        filter_valid_rows(qrels_raw, Qrel),
-    )

@@ -6,7 +6,12 @@ from my_project.logger import setup_logging
 from my_project.scripts.data_loader import load_scifact
 from my_project.scripts.evaluation import DIR_EVALUATIONS, evaluate_retrieval
 from my_project.scripts.retriever import DIR_RETRIEVALS, retrieve
-from my_project.scripts.validation import prepare_dataset
+from my_project.scripts.validation import (
+    CorpusDoc,
+    Qrel,
+    Query,
+    filter_valid_rows,
+)
 from my_project.utils.helpers import get_golden, read_json, to_json
 
 logger = logging.getLogger(__name__)
@@ -20,11 +25,15 @@ def main() -> None:
     setup_logging()
 
     # 1. Get the Dataset.
-    dataset = load_scifact()
+    corpus_raw, queries_raw, qrels_raw = load_scifact()
     logger.info("Dataset loaded.")
 
     # 2. Validate.
-    corpus, queries_all, qrels = prepare_dataset(dataset)
+    corpus, queries_all, qrels = (
+        filter_valid_rows(corpus_raw, CorpusDoc),
+        filter_valid_rows(queries_raw, Query),
+        filter_valid_rows(qrels_raw, Qrel),
+    )
     logger.info("Validation done.")
 
     # 3. Check / Create vector db.
