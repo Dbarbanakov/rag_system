@@ -5,13 +5,13 @@
     "MRR": 0.673
   },
   {
-    "Recall": 0.842,
-    "Precision": 0.047,
-    "MRR": 0.635
-  },
-  {
     "Recall": 0.9,
     "Precision": 0.051,
     "MRR": 0.7
+  },
+  {
+    "Recall": 0.842,
+    "Precision": 0.047,
+    "MRR": 0.635
   }
 ]
